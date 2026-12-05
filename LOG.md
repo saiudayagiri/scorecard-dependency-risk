@@ -276,3 +276,22 @@ ecosystems, and the share will be highest in npm because trees are deepest there
 Rust: I run it through deps.dev again first, to see how many of 2,000 resolve.
 If it is still around 60% I will report Rust separately and not mix it into the
 main numbers.
+
+One more decision, added while the collection was still running and before I
+saw any number from it:
+
+"At least one low-scoring dependency" goes up by itself when a project has more
+dependencies. With 50 dependencies almost anyone has one weak one. So that
+percentage alone proves little. I add three things:
+
+- What share would have a low-scoring dependency **by chance**, if each
+  dependency was drawn at random from the scored repos of that ecosystem.
+- The **share** of a root's dependencies that are low-scoring, compared between
+  well-scored roots and the rest.
+- The **rank correlation** (Spearman) between a root's score and the median
+  score of its dependencies, with a bootstrap interval.
+
+If well-scored roots choose better dependencies, the correlation is clearly
+positive and their share of weak dependencies is lower. If a good score says
+nothing about what is underneath, the correlation is near zero. That is the
+real test of the research question.
