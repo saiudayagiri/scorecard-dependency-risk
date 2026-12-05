@@ -8,7 +8,7 @@ Definitions (fixed in LOG.md entries 4 and 7, before looking at results):
   failing check      check score 0-3 (-1 means "could not tell" and is left out)
 Every percentage comes with a 95% Wilson interval.
 
-Usage:  python3 analyze.py [MIN_DEPS] [one-per-repo] [fresh-only]
+Usage:  python3 analyze.py [MIN_DEPS] [one-per-repo] [fresh-only] [no-vulns-check]
 The snapshot is data/snapshot-2000 unless SNAPSHOT=<N> is set.
 """
 import collections
@@ -100,6 +100,21 @@ if "fresh-only" in sys.argv:
     for r in card.values():
         if r["date"] and r["date"][:10] < cutoff:
             r["score"], r["checks"] = None, {}
+
+# "no-vulns-check": recompute every score without the Vulnerabilities check, to
+# see if the findings only reflect open vulnerabilities in the repositories.
+# Scorecard's score is the weighted mean of the checks that gave a result.
+WEIGHT = {"Dangerous-Workflow": 10,
+          "Binary-Artifacts": 7.5, "Branch-Protection": 7.5, "Code-Review": 7.5,
+          "Dependency-Update-Tool": 7.5, "Maintained": 7.5, "Signed-Releases": 7.5,
+          "Token-Permissions": 7.5, "Vulnerabilities": 7.5,
+          "Fuzzing": 5, "Packaging": 5, "Pinned-Dependencies": 5, "SAST": 5, "Security-Policy": 5,
+          "CI-Tests": 2.5, "CII-Best-Practices": 2.5, "Contributors": 2.5, "License": 2.5}
+if "no-vulns-check" in sys.argv:
+    for r in card.values():
+        used = {k: v for k, v in r["checks"].items() if v >= 0 and k in WEIGHT and k != "Vulnerabilities"}
+        if r["score"] is not None and used:
+            r["score"] = round(sum(WEIGHT[k] * v for k, v in used.items()) / sum(WEIGHT[k] for k in used), 1)
 
 
 def score(repo):
