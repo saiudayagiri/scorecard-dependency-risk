@@ -24,7 +24,8 @@ ssh $HOST "cd ~/depstudy && sudo -n k3s kubectl apply -f jobs.yaml --dry-run=cli
   && sudo -n k3s kubectl create namespace depstudy --dry-run=client -o yaml | sudo -n k3s kubectl apply -f - \
   && $K delete job --all --ignore-not-found \
   && $K create configmap code --from-file=resolve.py --dry-run=client -o yaml | $K apply -f - \
-  && $K create configmap inputs --from-file=in/ --dry-run=client -o yaml | $K apply -f - \
+  && $K delete configmap inputs --ignore-not-found \
+  && $K create configmap inputs --from-file=in/ \
   && $K apply -f reader.yaml && $K wait --for=condition=Ready pod/reader --timeout=180s \
   && $K exec reader -- rm -rf /out/pypi /out/npm /out/cargo \
   && $K apply -f jobs.yaml"
