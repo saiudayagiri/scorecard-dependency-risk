@@ -470,3 +470,38 @@ Question 3. Shared weak points (packages below 5.0 or with a known vulnerability
 3. Load the snapshot into GUAC and check the counts match.
 4. Look at the ten most shared weak packages one by one: which checks they fail
    and how hard each would be to fix.
+
+---
+
+## 10. Scaling up five times, as a test of entry 9 (6 Dec 2026)
+
+**What I am about to run**
+
+```
+python3 sample.py 10000
+python3 collect.py 10000
+```
+
+The 10,000 most downloaded packages per ecosystem, same code, same definitions,
+same main analysis (at least 5 external dependencies, one root per repository).
+Nothing is tuned between the two runs. Each run now has its own folder
+(`data/snapshot-2000`, `data/snapshot-10000`) so the old numbers stay checkable.
+
+**Why**
+
+The 2,000 run gave results, but the well-scored groups were small (59, 21, 11)
+and the sample was only the very top. If the findings are real they should
+still be there with five times more packages, going further down the
+popularity list.
+
+**What I expect, written before the run**
+
+- PyPI: correlation between root score and dependency scores stays near zero
+  (inside -0.1 to 0.15).
+- npm: stays clearly positive (0.2 to 0.5).
+- "At least one low-scoring dependency" stays around 70% for PyPI and above 90%
+  for npm.
+- The ten most shared weak packages reach a smaller share of roots than in the
+  2,000 run, because less popular roots use more varied dependencies.
+
+If any of these fails I will say so in the next entry.
