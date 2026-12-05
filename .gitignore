@@ -2,3 +2,4 @@ data/cache/
 __pycache__/
 .DS_Store
 cluster/in/
+site/data.json
