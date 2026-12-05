@@ -18,7 +18,6 @@ import os
 import subprocess
 import sys
 import tarfile
-import threading
 import time
 import urllib.request
 
@@ -88,12 +87,14 @@ def main():
     with open("/in/unscored.txt") as f:
         todo = [r for r in f.read().split() if r not in done]
     print(f"already done {len(done)}, to do {len(todo)}", flush=True)
-    lock, n = threading.Lock(), 0
-    with open(OUT, "a") as out, concurrent.futures.ThreadPoolExecutor(WORKERS) as pool:
-        for row in pool.map(one, todo):
-            with lock:
-                out.write(json.dumps(row, sort_keys=True) + "\n")
-                out.flush()
+    n = 0
+    pool = concurrent.futures.ThreadPoolExecutor(WORKERS)
+    with open(OUT, "a") as out:
+        # written as each one finishes: a big repository can take many minutes
+        for fut in concurrent.futures.as_completed([pool.submit(one, r) for r in todo]):
+            row = fut.result()
+            out.write(json.dumps(row, sort_keys=True) + "\n")
+            out.flush()
             n += 1
             if n % 20 == 0:
                 print(f"{n}/{len(todo)}  last: {row['repo']} {row['score']} {row['error'] or ''}", flush=True)

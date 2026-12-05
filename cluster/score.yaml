@@ -16,13 +16,13 @@ spec:
       containers:
         - name: run
           image: python:3.12-slim
-          command: [python3, /code/score.py, "3"]
+          command: [python3, /code/score.py, "8"]
           env:
             - name: GITHUB_AUTH_TOKEN
               valueFrom: {secretKeyRef: {name: github, key: token}}
           resources:
             requests: {cpu: "1", memory: 1Gi}
-            limits: {cpu: "4", memory: 8Gi}
+            limits: {cpu: "8", memory: 16Gi}
           volumeMounts:
             - {name: code, mountPath: /code}
             - {name: in, mountPath: /in}
