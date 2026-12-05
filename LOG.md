@@ -712,3 +712,53 @@ With scores older than 90 days treated as missing the picture is the same
   a small, stable crate is not the same as a neglected project. The next step
   is to look at these top packages one by one and see which checks pull them
   down.
+
+## 15. Scores without the Vulnerabilities check, and a surprise about the published scores
+
+One worry I had: Scorecard has a Vulnerabilities check. If a repository's score
+already goes down because of open vulnerabilities, then "low score" and "has a
+known vulnerability" are partly the same thing, and my findings could be
+saying one thing twice.
+
+**What I ran**
+
+- Checked that I can rebuild a Scorecard score myself: the weighted mean of
+  the checks that gave a result (critical 10, high 7.5, medium 5, low 2.5).
+- Added `no-vulns-check` to `analyze.py`. It rebuilds every score without the
+  Vulnerabilities check. Result in `results/10000pm/without-vulnerabilities-check.txt`.
+
+**What I got**
+
+- My rebuilt score matches the published one for 12,784 of 12,894 repositories.
+  The other 110 are off by 0.1, which is rounding.
+- Almost nothing changed in the results. Correlations 0.06 / 0.37 / 0.03
+  against 0.05 / 0.37 / 0.03. Only the well-scored group moved a little
+  (PyPI 153 roots to 146).
+- The reason is the surprise. I counted which checks the published results
+  contain:
+
+| Checks in the result | Repositories |
+|---|---|
+| 14 | 12,407 |
+| 18 | 205 |
+| 11, 15 or 16 | 282 |
+
+  The weekly published results have 14 checks. Vulnerabilities,
+  Dependency-Update-Tool, CI-Tests and Contributors are missing from 96% of
+  them. Only repositories that run the Scorecard action themselves have all 18.
+
+**What I think so far**
+
+- My worry was not needed. The scores in this study almost never include the
+  Vulnerabilities check, so "low score" and "known vulnerability" are measured
+  separately.
+- But this is a comparability problem I had not seen. A repository scored on 18
+  checks and one scored on 14 are not on the same scale. It matters now,
+  because I started running Scorecard myself on the repositories with no
+  published result (`cluster/score.py`), and the CLI gives all 18 checks.
+- Decision before I look at any of those new scores: when I mix them in, every
+  score is rebuilt from the same 14 checks, for all repositories. I will report
+  both versions.
+- This is also a note for the project design. "Scorecard score" from the public
+  API is not one thing. A pipeline has to record which checks went into each
+  score.
