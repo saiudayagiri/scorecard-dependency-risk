@@ -70,3 +70,37 @@ python3 exploration/mini_pipeline.py flask 3.0.0
   them I should either drop that check from the score or compare check by check.
 - The number of checks is not the same for every repo, so comparing total scores
   between repos is not fully fair. Comparing single checks is safer.
+
+---
+
+## 3. Syft and GUAC on one repo (5 Dec 2026)
+
+**What I ran**
+
+- Syft 1.57.2 on the same project, output as SPDX JSON.
+- GUAC v1.1.0 (demo compose, in memory). Ingested the SBOM, let its deps.dev
+  collector and OSV certifier run.
+- `exploration/guac_report.py`, which asks GUAC for every package: its repo, the
+  repo's Scorecard result, and its vulnerabilities.
+
+**What I got**
+
+- SBOM: 207 packages (139 Rust, 57 npm, 9 GitHub Actions).
+- After GUAC: npm 57 packages, 40 with a Scorecard result, median 6.8.
+  Rust 392 packages, 304 with a result, median 4.6.
+- Low score and known vulnerability together: source-map-js (2.8), atty (2.3),
+  fxhash (1.8).
+
+**What I think so far**
+
+- The full tool chain from the mentorship description works on my machine.
+- GUAC's collector added packages that are not in my lockfile. Cargo.lock has
+  140 packages, the graph had 392. So numbers taken straight from GUAC count
+  things I do not ship. The lockfile or SBOM has to stay the source of truth for
+  "what is a dependency".
+- Syft left out dev dependencies (57 of 505 npm lockfile entries). Whether dev
+  dependencies count as inherited risk has to be decided and written down.
+- My report joined by package name, not version, so its vulnerability counts
+  were too high. The real pipeline must join on name and version.
+- Three tools gave three different vulnerability counts for the same repo.
+  Scope differences, not errors, but a report must say which scope it uses.
