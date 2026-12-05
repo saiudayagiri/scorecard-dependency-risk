@@ -57,8 +57,10 @@ def run(cmd, cwd, stdin=None):
 def pypi(name, version, d):
     # uv resolves from package metadata only. pip's --dry-run --report downloads
     # every wheel first (gigabytes for torch), so it was dropped (LOG.md entry 12).
+    # The "# via" comments uv writes are kept: depth.py reads them to tell
+    # direct dependencies from the ones further down.
     spec = name if version == "-" else f"{name}=={version}"
-    code, _, err = run(["uv", "pip", "compile", "-", "--no-build", "--no-header", "--no-annotate",
+    code, _, err = run(["uv", "pip", "compile", "-", "--no-build", "--no-header",
                         "--python-version", "3.12", "--quiet", "-o", "requirements.txt"], d, spec + "\n")
     if code != 0:
         lines = [l for l in err.strip().splitlines() if l.strip()]
