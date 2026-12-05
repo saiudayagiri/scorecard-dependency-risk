@@ -792,9 +792,11 @@ query like the above takes about 15 seconds.
 - Two separate paths (lock file to my JSON, lock file to Syft to SPDX to GUAC)
   agree exactly for PyPI and within 1% for the others. The pipeline in the
   project description works at this size.
-- I have not explained the 8 extra npm packages and the 1 extra crate yet. My
-  guess for npm is aliased installs (`"x": "npm:debug@4"`), which Syft reads by
-  the real name. To check.
+- The small differences (8 extra npm packages, 1 crate) are the root package
+  counting itself: Syft keeps the root in its SBOM, so GUAC's IsDependency
+  includes it, while my files strip the root from its own dependency list.
+  Checked on express: my 64 is the external-dependency count, GUAC's 65 adds
+  express itself. Not a data error.
 - GUAC also keeps the links between dependencies (debug has 9,086 edges, most
   of them between non-sampled packages). My files only keep the flat list per
   package. Depth questions ("how many steps away is the weak package") need
@@ -926,9 +928,8 @@ One query takes 15 to 25 seconds on the in-memory store.
 - The whole chain in the project description now exists end to end on real
   data: lock file, Syft SBOM, GUAC, Scorecard and OSV attached, question
   answered in GraphQL. And it agrees with the plain-file analysis.
-- express has one extra package in GUAC, without a score. Same kind of
-  difference as the 8 extra npm packages in entry 16. Syft sees one entry in
-  the lock file that my reader skips. Still to find which.
+- express's one extra package in GUAC is express itself (entry 16): the root
+  stays in the SBOM but is stripped from my dependency list. Confirmed.
 - 15 seconds a query is fine for looking things up, too slow to run the whole
   study through GraphQL one root at a time (1,700 roots would be 8 hours). For
   the full numbers the files stay the main path and GUAC is the cross-check.
