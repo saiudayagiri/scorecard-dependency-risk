@@ -1,0 +1,5 @@
+{
+ "collected": "2026-12-05T22:25:13Z",
+ "dependencies_from": "pip (uv), npm, cargo on the cluster",
+ "sample": "10000"
+}
