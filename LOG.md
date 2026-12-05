@@ -307,7 +307,7 @@ python3 sample.py 2000
 python3 collect.py
 ```
 
-About 35 minutes. Every API answer is cached, so a rerun takes seconds.
+Under 20 minutes. Every API answer is cached, so a rerun takes seconds.
 
 **What I got**
 
@@ -460,7 +460,7 @@ Question 3. Shared weak points (packages below 5.0 or with a known vulnerability
 - The sample is the most downloaded packages. It says nothing about small or
   new projects.
 - I have not yet removed the Vulnerabilities check from the score (entry 2).
-  That check is only present for 41 of 765 PyPI repos, so the effect should be
+  That check is only present for 41 of 756 PyPI repos, so the effect should be
   small, but it is not tested.
 
 **Next**
