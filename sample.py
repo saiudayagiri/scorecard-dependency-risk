@@ -1,6 +1,7 @@
 """Pick the packages to study: the most downloaded packages in each ecosystem.
 
 Writes data/sample-<N>.json. Usage:  python3 sample.py 2000
+                                       python3 sample.py 10000 rubygems go   (other ecosystems)
 """
 import datetime
 import json
@@ -41,14 +42,48 @@ def cargo(n):
     return url, "live", names[:n]
 
 
+def ecosystems(registry, sort):
+    """Top packages of a registry from packages.ecosyste.ms."""
+    url = f"https://packages.ecosyste.ms/api/v1/registries/{registry}/packages?sort={sort}&order=desc&per_page=1000&page="
+
+    def top(n):
+        names, page = [], 1
+        while len(names) < n:
+            for attempt in range(6):
+                try:
+                    rows = json.loads(fetch(url + str(page)))
+                    break
+                except Exception:       # the service limits requests; wait and retry
+                    time.sleep(30 * (attempt + 1))
+            else:
+                raise SystemExit(f"{registry}: page {page} keeps failing")
+            if not rows:
+                break
+            names += [r["name"] for r in rows]
+            page += 1
+            time.sleep(2)
+        return url, datetime.date.today().isoformat(), names[:n]
+    return top
+
+
+# RubyGems has download counts like the first three. Go has none: the module
+# proxy does not publish them. So Go is ranked by how many repositories depend
+# on the module, which is not the same thing. Keep that in mind when comparing.
+SOURCES = {"pypi": pypi, "npm": npm, "cargo": cargo,
+           "rubygems": ecosystems("rubygems.org", "downloads"),
+           "go": ecosystems("proxy.golang.org", "dependent_repos_count")}
+
+
 def main():
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 100
+    wanted = sys.argv[2:] or ["pypi", "npm", "cargo"]
+    name = f"data/sample-{n}.json" if not sys.argv[2:] else f"data/sample-{n}-{'-'.join(wanted)}.json"
     out = {"retrieved": datetime.date.today().isoformat(), "size_per_ecosystem": n, "ecosystems": {}}
-    for eco, fn in (("pypi", pypi), ("npm", npm), ("cargo", cargo)):
-        source, source_version, names = fn(n)
+    for eco in wanted:
+        source, source_version, names = SOURCES[eco](n)
         out["ecosystems"][eco] = {"source": source, "source_version": source_version, "packages": names}
         print(eco, len(names), names[:5])
-    with open(f"data/sample-{n}.json", "w") as f:
+    with open(name, "w") as f:
         json.dump(out, f, indent=1)
 
 
