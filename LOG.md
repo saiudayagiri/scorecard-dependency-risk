@@ -622,3 +622,93 @@ here, so Rust is left out of this entry (entry 11).
 A small thing I fixed on the way: two runs of `analyze.py` printed tied rows in
 a different order. The numbers were the same. It now sorts ties by name so the
 result files are identical every time.
+
+## 13. Dependency lists from the real package managers, on the cluster
+
+Entry 11 showed that deps.dev lists for Rust are wrong, so I stopped trusting a
+third party for the dependency lists and asked the package managers themselves.
+
+**What I ran**
+
+Same 10,000 packages per ecosystem as entry 12, on a 24 core node of our
+college cluster (`cluster/`). For each package, the newest release:
+
+- PyPI: `uv pip compile --no-build`
+- npm: `npm install --package-lock-only --ignore-scripts --omit=dev`
+- crates.io: `cargo generate-lockfile`, then `cargo metadata` filtered to Linux x86_64
+
+None of these run code from the packages. That was a rule for me, the cluster
+is shared. After that Syft made one SPDX SBOM per package from the lock file,
+and `enrich.py` joined everything with repositories, Scorecard results and OSV.
+
+**Problems on the way**
+
+- pip's `--dry-run --report` downloads every wheel. It got stuck on torch-sized
+  files. uv only reads metadata, so I switched.
+- 16 cargo workers ran no faster than one. They all waited on one cache lock.
+  Each worker has its own `CARGO_HOME` now.
+- GUAC's Postgres would not start on the node (Ubuntu 26.04, AppArmor blocks
+  signals inside containers). I did not turn AppArmor off on a shared machine.
+  GUAC runs with its in-memory store instead.
+
+**What I got**
+
+| | PyPI | npm | crates.io |
+|---|---|---|---|
+| Resolved | 9,336 | 9,787 | 9,927 |
+| Main reason for failing | 663 have no wheel | 213 npm errors | slow downloads, requirements that cannot be met |
+| Package versions seen | 44,356 in total, 42,654 with a source repository |
+| Repositories | 19,390, of which 12,894 have a Scorecard result |
+
+**What I think so far**
+
+- 663 PyPI packages (psycopg2, pyspark, docopt...) only ship source. Reading
+  their dependencies means running their build, which I will not do. So PyPI
+  is missing about 7% of the sample and those are probably older packages.
+- The Rust lists include build-time dependencies (quote, autocfg, pkg-config).
+  They do not end up in the binary but they do run on the developer's machine,
+  so I keep them. Worth saying clearly in any write-up.
+
+## 14. Results with real dependency lists, and the first Rust numbers
+
+**What I ran**
+
+`SNAPSHOT=10000pm python3 analyze.py 5 one-per-repo`, same definitions as
+before. Results in `results/10000pm/`.
+
+**What I got**
+
+| | PyPI deps.dev | PyPI pip | npm deps.dev | npm npm | crates.io cargo |
+|---|---|---|---|---|---|
+| Analysed roots | 1,671 | 1,699 | 1,396 | 1,623 | 1,465 |
+| At least one dependency below 5.0 | 78% | 78% [75-79] | 98% | 98% [97-98] | 97% [96-98] |
+| Same, well-scored roots only | 76% | 76% [69-82] | 93% | 93% [87-96] | 100% [94-100] (58 roots) |
+| Rank correlation root vs dependencies | 0.05 | 0.05 [0.01 to 0.10] | 0.40 | 0.37 [0.32 to 0.41] | 0.03 [-0.02 to 0.08] |
+| Known-vulnerable dependency | 12% | 3% [2-4] | 21% | 13% [12-15] | 20% [18-22] |
+| Reached by the 10 most shared weak packages | 47% | 49% [46-51] | 49% | 55% [53-57] | 90% [89-92] |
+
+Most shared weak packages: six (259 roots), h11, setuptools in PyPI. debug
+(373), function-bind, hasown in npm. quote (929 of 1,465), cfg-if (709),
+autocfg in crates.io.
+
+With scores older than 90 days treated as missing the picture is the same
+(correlations 0.05, 0.36, 0.05).
+
+**What I think so far**
+
+- The main findings did not move when I changed the source of the dependency
+  lists. Two independent sources, same answer. That is the strongest check so
+  far.
+- Rust looks like PyPI, not like npm: a crate's score says nothing about its
+  dependencies' scores (0.03).
+- Rust is far more concentrated than the other two. Ten weak packages sit
+  under 90% of the analysed crates, quote alone under 63%. If someone wanted
+  to raise the floor of a whole ecosystem with little work, this is the list.
+- The known-vulnerability numbers did change, a lot (PyPI 12% to 3%). The
+  package managers pick the newest allowed version of each dependency, and
+  deps.dev had older resolutions. So that number depends on when you resolve.
+  I should report it as "at install time today" and not as a fixed property.
+- "Low" here means below 5.0, and quote scores 4.3. A score a bit under 5 on
+  a small, stable crate is not the same as a neglected project. The next step
+  is to look at these top packages one by one and see which checks pull them
+  down.
