@@ -862,12 +862,12 @@ Result in `results/10000pm/weak-packages.txt`.
 
 **What I got**
 
-The most shared ones look alike. six, h11, mdurl, httpcore in PyPI, the
-ansi-styles / supports-color / strip-ansi family in npm, cfg-if, once_cell,
+The most shared ones look alike. six, h11, mdurl, httpcore in PyPI, debug,
+function-bind, hasown, inherits in npm, cfg-if, once_cell,
 num-traits in crates.io: Binary-Artifacts 10, Dangerous-Workflow 10, License
 10, and then 0 for Branch-Protection, SAST, Pinned-Dependencies,
-Token-Permissions, CII. Most of them also have Maintained at 0 to 3 (7 of the
-top ten in PyPI... see the file for each ecosystem).
+Token-Permissions, CII. Maintained is 0 to 3 for 5 of the top ten in PyPI and
+for all ten in npm and in crates.io.
 
 Share of low-scoring dependency repositories that one check alone would lift to 5.0:
 

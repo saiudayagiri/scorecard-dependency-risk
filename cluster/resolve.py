@@ -9,19 +9,23 @@ Output: /out/<eco>/resolved.jsonl   one JSON line per root
   npm    npm install --package-lock-only --ignore-scripts     (lockfile only, no scripts)
   cargo  cargo generate-lockfile + cargo metadata             (no build scripts run)
 
-Usage:  python3 resolve.py pypi|npm|cargo [workers]
+Usage:  python3 resolve.py pypi|npm|cargo|rubygems|go [workers]
 """
 import concurrent.futures
 import json
 import os
 import queue
+import shutil
 import subprocess
 import sys
+import time
 
 ECO = sys.argv[1]
 WORKERS = int(sys.argv[2]) if len(sys.argv) > 2 else 16
 OUT = f"/out/{ECO}"
 TIMEOUT = 300
+NETWORK_ERRORS = ("i/o timeout", "dial tcp", "TLS handshake", "transfer too slow",
+                  "connection reset", "ETIMEDOUT", "ECONNRESET", "Could not reach host")
 
 
 SLOTS = queue.Queue()
@@ -125,7 +129,52 @@ def cargo(name, version, d):
     return sorted(pkgs), None
 
 
+def rubygems(name, version, d):
+    with open(os.path.join(d, "Gemfile"), "w") as f:
+        f.write('source "https://rubygems.org"\n' + f"gem {json.dumps(name)}"
+                + ("" if version == "-" else f", {json.dumps(version)}") + "\n")
+    # bundle lock reads the gem index only, nothing is installed
+    code, out, err = run(["bundle", "lock"], d)
+    if code != 0:
+        lines = [l for l in (err + out).strip().splitlines() if l.strip()]
+        return None, " ".join(lines)[:300] if lines else "bundle failed"
+    pkgs, in_specs = set(), False
+    with open(os.path.join(d, "Gemfile.lock")) as f:
+        for line in f:
+            if line.strip() == "specs:":
+                in_specs = True
+            elif in_specs and not line.startswith("    "):
+                in_specs = False
+            elif in_specs and line.startswith("    ") and not line.startswith("     ") and "(" in line:
+                n, v = line.strip().rstrip(")").split(" (", 1)
+                pkgs.add((n, v.split("-")[0]))      # drop the platform part: 1.16.0-x86_64-linux
+    return sorted(pkgs), None
+
+
+def go(name, version, d):
+    env = ["env", "HOME=/tmp", "GOPATH=/tmp/go", "GOCACHE=/tmp/gocache", "GOFLAGS=-mod=mod",
+           "CGO_ENABLED=0", "GOTOOLCHAIN=local"]
+    code, _, err = run(env + ["go", "mod", "init", "study-root"], d)
+    code, _, err = run(env + ["go", "get", f"{name}@{'latest' if version == '-' else version}"], d)
+    if code != 0:
+        lines = [l for l in err.strip().splitlines() if l.strip()]
+        return None, lines[-1][:300] if lines else "go get failed"
+    # Modules of the packages the module really imports (tests left out).
+    # "go list -m all" would list much more: everything any dependency mentions.
+    code, out, err = run(env + ["go", "list", "-e", "-deps", "-f",
+                                "{{with .Module}}{{.Path}} {{.Version}}{{end}}", name + "/..."], d)
+    if code != 0:
+        lines = [l for l in err.strip().splitlines() if l.strip()]
+        return None, lines[-1][:300] if lines else "go list failed"
+    pkgs = {tuple(line.split()) for line in out.splitlines() if len(line.split()) == 2}
+    if not pkgs:
+        return None, "no packages found in the module"
+    return sorted(pkgs), None
+
+
 def norm(name):
+    if ECO == "go":
+        return name
     return name.lower().replace("_", "-").replace(".", "-")
 
 
@@ -135,7 +184,16 @@ def one(item):
     os.makedirs(d, exist_ok=True)
     row = {"n": i, "name": name, "version": version, "packages": None, "error": None}
     try:
-        row["packages"], row["error"] = {"pypi": pypi, "npm": npm, "cargo": cargo}[ECO](name, version, d)
+        fn = {"pypi": pypi, "npm": npm, "cargo": cargo, "rubygems": rubygems, "go": go}[ECO]
+        for wait in (0, 20, 60, 180):
+            # the cluster's connection drops under load; a network error is tried again
+            time.sleep(wait)
+            if wait:
+                shutil.rmtree(d, ignore_errors=True)
+                os.makedirs(d)
+            row["packages"], row["error"] = fn(name, version, d)
+            if not (row["error"] and any(w in row["error"] for w in NETWORK_ERRORS)):
+                break
         if row["packages"] is not None:
             # the root is in its own list: note its resolved version, keep only dependencies
             same = [p for p in row["packages"] if norm(p[0]) == norm(name)]
