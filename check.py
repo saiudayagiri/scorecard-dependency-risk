@@ -12,6 +12,7 @@ Usage:  python3 check.py path/to/package-lock.json
 Nothing is installed and no code from the packages is run. It only reads the
 lock file and asks deps.dev, api.scorecard.dev and osv.dev.
 """
+import bisect
 import json
 import os
 import re
@@ -25,6 +26,7 @@ from collect import osv, pmap, scorecard  # noqa: E402
 from enrich import source_repo            # noqa: E402
 
 LOW, WELL = 5.0, 7.0
+BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "baseline.json")
 
 
 def read_lock(path):
@@ -77,6 +79,14 @@ def main():
     print(f"  scoring below {LOW}           {len(low)}")
     print(f"  with no Scorecard result    {summary['without_score']}   (unknown, not the same as bad)")
     print(f"  with a known vulnerability  {summary['with_known_vulnerability']}")
+    if scored and os.path.exists(BASELINE):
+        with open(BASELINE) as f:
+            base = json.load(f)["ecosystems"].get(eco)
+        if base:
+            share = len(low) / len(scored)
+            below = bisect.bisect_left(base["low_share_sorted"], share) / base["roots"]
+            print(f"\n  {100 * share:.0f}% of your scored dependencies are below {LOW}. Among {base['roots']} popular "
+                  f"{eco} projects,\n  {100 * below:.0f}% have a smaller share than that.")
     vulnerable = [r for r in rows if r["vulnerabilities"]]
     if vulnerable:
         print("\nKnown vulnerabilities at the locked version:")
