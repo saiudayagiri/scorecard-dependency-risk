@@ -1,0 +1,87 @@
+
+===== pypi =====  1699 analysed roots, 864 low-scoring dependency repositories
+  the ten most shared, check scores (- = no result)
+  package                   roots score    Bin Branch    CII Review DangWf   Fuzz    Lic  Maint   Pack Pinned   SAST SecPol Signed  Token
+  six                         259   3.7     10      0      0      2     10     10     10      0      -      0      0      0      -      0
+  h11                         176   4.4     10      -      0      5     10     10     10      0      -      0      0      0      -      0
+  setuptools                  133   4.7      2      0      0      4     10     10     10     10      -      0      0      9      -      0
+  mdurl                       120   3.4     10      0      0      0     10     10      9      0      -      0      0      0      -      0
+  jsonschema-specifications   116   4.9     10      -      0      5     10      0      9     10     10      0      0      4      0      0
+  wrapt                       116   3.8     10      0      0      0     10      0     10     10     10      0      0      0      0      0
+  cloudpickle                 107   4.7     10      -      0      4     10      0      9      4     10      0      0      0      8      0
+  httpcore                     99   4.7     10      -      0      7     10     10     10      0      -      0      0      0      -      0
+  cycler                       84   4.6     10      -      0      6     10      0     10      0      -      1      0     10      -      0
+  asgiref                      75   4.5     10      0      0      7     10      0     10     10      -      0      0      0      -      0
+  if one check went to 10, share of the low-scoring repositories that would reach 5.0
+    Token-Permissions        lifts 269/864 = 31% [28-34]         scores 0-3 in 92%
+    Code-Review              lifts 227/864 = 26% [23-29]         scores 0-3 in 72%
+    Pinned-Dependencies      lifts 192/864 = 22% [20-25]         scores 0-3 in 95%
+    SAST                     lifts 192/864 = 22% [20-25]         scores 0-3 in 95%
+    Fuzzing                  lifts 189/864 = 22% [19-25]         scores 0-3 in 94%
+    Branch-Protection        lifts 182/864 = 21% [18-24]         scores 0-3 in 97%
+    Security-Policy          lifts 163/864 = 19% [16-22]         scores 0-3 in 88%
+    Maintained               lifts 146/864 = 17% [15-20]         scores 0-3 in 69%
+    CII-Best-Practices       lifts 98/864 = 11% [9-14]           scores 0-3 in 100%
+    Signed-Releases          lifts 46/864 = 5% [4-7]             scores 0-3 in 87%
+    License                  lifts 6/864 = 1% [0-2]              scores 0-3 in 3%
+    Binary-Artifacts         lifts 2/864 = 0% [0-1]              scores 0-3 in 1%
+    Dangerous-Workflow       lifts 1/864 = 0% [0-1]              scores 0-3 in 1%
+    Packaging                lifts 0/864 = 0% [0-0]              scores 0-3 in 0%
+
+===== npm =====  1623 analysed roots, 2916 low-scoring dependency repositories
+  the ten most shared, check scores (- = no result)
+  package                   roots score    Bin Branch    CII Review DangWf   Fuzz    Lic  Maint   Pack Pinned   SAST SecPol Signed  Token
+  debug                       373   2.8     10      0      0      4      -      0     10      1      -      -      0      0      -      -
+  function-bind               296   4.5     10      0      0      1     10      0     10      0      -      0      0      9      -     10
+  hasown                      295   3.8     10      0      0      0     10      0     10      3      -      0      0     10      -      0
+  inherits                    290   3.6     10      0      0      1     10      0     10      0      -      0      0     10      -      0
+  gopd                        240   3.8     10      -      0      0     10      0     10      0      -      0      0     10      -      0
+  has-symbols                 233   3.8     10      -      0      0     10      0     10      0      -      0      0     10      -      0
+  get-intrinsic               232   3.8     10      -      0      0     10      0     10      0      -      0      0     10      -      0
+  picocolors                  223   3.2     10      0      0      4     10      0     10      0      -      0      0      0      -      0
+  ansi-styles                 220   3.7     10      0      0      3     10      0     10      0      -      0      0      9      -      0
+  safe-buffer                 217   2.5     10      -      0      1      -      0     10      0      -      -      0      0      -      -
+  if one check went to 10, share of the low-scoring repositories that would reach 5.0
+    Code-Review              lifts 468/2916 = 16% [15-17]        scores 0-3 in 90%
+    Token-Permissions        lifts 434/2916 = 15% [14-16]        scores 0-3 in 93%
+    Maintained               lifts 385/2916 = 13% [12-14]        scores 0-3 in 90%
+    Fuzzing                  lifts 307/2916 = 11% [9-12]         scores 0-3 in 100%
+    Branch-Protection        lifts 304/2916 = 10% [9-12]         scores 0-3 in 99%
+    SAST                     lifts 263/2916 = 9% [8-10]          scores 0-3 in 98%
+    Pinned-Dependencies      lifts 188/2916 = 6% [6-7]           scores 0-3 in 88%
+    Security-Policy          lifts 145/2916 = 5% [4-6]           scores 0-3 in 70%
+    CII-Best-Practices       lifts 123/2916 = 4% [4-5]           scores 0-3 in 100%
+    Signed-Releases          lifts 13/2916 = 0% [0-1]            scores 0-3 in 99%
+    Dangerous-Workflow       lifts 5/2916 = 0% [0-0]             scores 0-3 in 1%
+    Binary-Artifacts         lifts 4/2916 = 0% [0-0]             scores 0-3 in 0%
+    License                  lifts 4/2916 = 0% [0-0]             scores 0-3 in 6%
+    Packaging                lifts 0/2916 = 0% [0-0]             scores 0-3 in 0%
+
+===== cargo =====  1465 analysed roots, 1080 low-scoring dependency repositories
+  the ten most shared, check scores (- = no result)
+  package                   roots score    Bin Branch    CII Review DangWf   Fuzz    Lic  Maint   Pack Pinned   SAST SecPol Signed  Token
+  quote                       929   4.3     10      0      0      0     10      0     10      3      -      0      0      3      -     10
+  cfg-if                      709   3.9     10      0      0      3     10      0     10      0      -      2      0     10      -      0
+  autocfg                     381   3.3     10      -      0      0     10      0     10      2      -      0      0      0      -      0
+  once_cell                   335   4.0     10      0      0      7     10      0     10      0      -      8      0      0      -      0
+  num-traits                  312   3.8     10      -      0      6     10      0     10      0      -      0      0      0      -      0
+  shlex                       296   3.5     10      0      0      1     10     10      9      0      -      0      0      0      -      0
+  equivalent                  246   3.5     10      -      0      2     10      0     10      2      -      0      0      0      -      0
+  slab                        202   4.6     10      3      0      9     10      0     10      0      -      0      0      9      -      0
+  pkg-config                  201   4.3     10      0      0      6     10      0     10      2      -      0      0     10      -      0
+  scopeguard                  190   3.7     10      0      0      9     10      0     10      0      -      0      0      0      -      0
+  if one check went to 10, share of the low-scoring repositories that would reach 5.0
+    Token-Permissions        lifts 208/1080 = 19% [17-22]        scores 0-3 in 93%
+    SAST                     lifts 166/1080 = 15% [13-18]        scores 0-3 in 100%
+    Maintained               lifts 154/1080 = 14% [12-16]        scores 0-3 in 84%
+    Pinned-Dependencies      lifts 150/1080 = 14% [12-16]        scores 0-3 in 97%
+    Fuzzing                  lifts 143/1080 = 13% [11-15]        scores 0-3 in 93%
+    Branch-Protection        lifts 142/1080 = 13% [11-15]        scores 0-3 in 99%
+    Code-Review              lifts 140/1080 = 13% [11-15]        scores 0-3 in 68%
+    Security-Policy          lifts 136/1080 = 13% [11-15]        scores 0-3 in 95%
+    CII-Best-Practices       lifts 57/1080 = 5% [4-7]            scores 0-3 in 100%
+    Signed-Releases          lifts 6/1080 = 1% [0-1]             scores 0-3 in 100%
+    Binary-Artifacts         lifts 1/1080 = 0% [0-1]             scores 0-3 in 0%
+    Dangerous-Workflow       lifts 1/1080 = 0% [0-1]             scores 0-3 in 1%
+    License                  lifts 1/1080 = 0% [0-1]             scores 0-3 in 6%
+    Packaging                lifts 0/1080 = 0% [0-0]             scores 0-3 in 0%
