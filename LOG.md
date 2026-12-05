@@ -762,3 +762,41 @@ saying one thing twice.
 - This is also a note for the project design. "Scorecard score" from the public
   API is not one thing. A pipeline has to record which checks went into each
   score.
+
+## 16. Everything loaded into GUAC, and a cross-check through GraphQL
+
+The mentorship pipeline ends in GUAC, so I wanted my data in a real GUAC
+instance and not only in my own files.
+
+**What I ran**
+
+- Syft made one SPDX SBOM per resolved package from its lock file: 29,050 SBOMs.
+- `guacone collect files` loaded them into GUAC v1.1.0 on the cluster
+  (`cluster/guac-ingest.yaml`). About 5 minutes per ecosystem.
+- `cluster/guac_check.py` asks GUAC over GraphQL which sampled packages depend
+  on a given package. I compared that with a plain count over my resolver files.
+
+**What I got**
+
+| Package | My files | GUAC |
+|---|---|---|
+| six (PyPI) | 803 | 803 |
+| debug (npm) | 1,074 | 1,082 |
+| quote (crates.io) | 5,942 | 5,943 |
+
+GUAC holds the graph in memory and uses about 8 GB for the 29,050 SBOMs. One
+query like the above takes about 15 seconds.
+
+**What I think so far**
+
+- Two separate paths (lock file to my JSON, lock file to Syft to SPDX to GUAC)
+  agree exactly for PyPI and within 1% for the others. The pipeline in the
+  project description works at this size.
+- I have not explained the 8 extra npm packages and the 1 extra crate yet. My
+  guess for npm is aliased installs (`"x": "npm:debug@4"`), which Syft reads by
+  the real name. To check.
+- GUAC also keeps the links between dependencies (debug has 9,086 edges, most
+  of them between non-sampled packages). My files only keep the flat list per
+  package. Depth questions ("how many steps away is the weak package") need
+  GUAC or the lock files, so that is where it becomes useful.
+- Scorecard results and OSV are not in GUAC yet. Next.
