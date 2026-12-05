@@ -844,3 +844,57 @@ maintainer pick them, or did they come along with something else?
   of the affected projects completely. For well-scored npm projects that is
   one in four.
 - 230 crates.io links had no depth (0.5%). Probably renamed crates. To check.
+
+## 18. Why the most shared weak packages score low
+
+In entry 14 I said a score a bit under 5 on a small, stable package may not
+mean a neglected project. So I looked at the checks one by one.
+
+**What I ran**
+
+`SNAPSHOT=10000pm python3 analyze_weak.py`. Two things per ecosystem:
+
+- the ten low-scoring packages most roots depend on, with every check score
+- over all low-scoring dependency repositories: if one check went to 10 and
+  nothing else changed, how many would reach 5.0
+
+Result in `results/10000pm/weak-packages.txt`.
+
+**What I got**
+
+The most shared ones look alike. six, h11, mdurl, httpcore in PyPI, the
+ansi-styles / supports-color / strip-ansi family in npm, cfg-if, once_cell,
+num-traits in crates.io: Binary-Artifacts 10, Dangerous-Workflow 10, License
+10, and then 0 for Branch-Protection, SAST, Pinned-Dependencies,
+Token-Permissions, CII. Most of them also have Maintained at 0 to 3 (7 of the
+top ten in PyPI... see the file for each ecosystem).
+
+Share of low-scoring dependency repositories that one check alone would lift to 5.0:
+
+| Check | PyPI (864 repos) | npm (2,916) | crates.io (1,080) |
+|---|---|---|---|
+| Token-Permissions | 31% | 15% | 19% |
+| Code-Review | 26% | 16% | 13% |
+| Pinned-Dependencies | 22% | 6% | 14% |
+| SAST | 22% | 9% | 15% |
+| Maintained | 17% | 13% | 14% |
+| Security-Policy | 19% | 5% | 13% |
+
+**What I think so far**
+
+- These packages do nothing dangerous. No binaries, no risky workflows, a
+  license. What they lack is process: branch protection, review, pinned
+  actions, a security policy, static analysis.
+- "Maintained" is the unfair one. It is 0 when there was no commit in 90 days.
+  six or cfg-if are finished. They do not need commits. So part of "low" is
+  Scorecard reading a finished small package as an abandoned one. I should say
+  this wherever I show the numbers.
+- Token-Permissions is the cheapest fix and the one that lifts the most: 31%
+  of the low PyPI repositories would cross 5.0 with it alone. It is a few
+  lines in the workflow files (`permissions: contents: read`). One person
+  could send that as pull requests to the ten most shared packages of each
+  ecosystem in a weekend.
+- npm is harder to lift. No single check moves more than 16%, because npm's
+  low repositories are low on more checks at once.
+- This turns the concentration finding into something to do: a short list of
+  packages and a short list of changes.
