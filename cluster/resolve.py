@@ -181,7 +181,8 @@ def norm(name):
 def one(item):
     i, name, version = item
     d = os.path.join(OUT, "locks", str(i))
-    os.makedirs(d, exist_ok=True)
+    shutil.rmtree(d, ignore_errors=True)    # leftovers of an earlier try
+    os.makedirs(d)
     row = {"n": i, "name": name, "version": version, "packages": None, "error": None}
     try:
         fn = {"pypi": pypi, "npm": npm, "cargo": cargo, "rubygems": rubygems, "go": go}[ECO]
@@ -213,10 +214,24 @@ def main():
     os.makedirs(os.path.join(OUT, "locks"), exist_ok=True)
     with open(f"/in/{ECO}.txt") as f:
         items = [(i, *line.split()) for i, line in enumerate(f) if line.strip()]
+    # A job that is started again carries on: roots that already have a result
+    # are kept, the ones that hit a timeout or the network are tried again.
+    path, kept = os.path.join(OUT, "resolved.jsonl"), []
+    if os.path.exists(path):
+        with open(path) as f:
+            rows = [json.loads(line) for line in f if line.strip()]
+        kept = [r for r in rows if not r["error"] or
+                (r["error"] != "timeout" and not any(w in r["error"] for w in NETWORK_ERRORS))]
+        have = {r["n"] for r in kept}
+        items = [item for item in items if item[0] not in have]
+        with open(path + ".tmp", "w") as f:
+            f.writelines(json.dumps(r) + "\n" for r in kept)
+        os.replace(path + ".tmp", path)
+        print(f"{ECO}: kept {len(kept)}, to do {len(items)}", flush=True)
     done = 0
     pool = concurrent.futures.ThreadPoolExecutor(WORKERS)
     futures = [pool.submit(one, item) for item in items]
-    with open(os.path.join(OUT, "resolved.jsonl"), "w") as out:
+    with open(path, "a") as out:
         # written as each one finishes, so one slow package holds nothing up
         for fut in concurrent.futures.as_completed(futures):
             out.write(json.dumps(fut.result()) + "\n")

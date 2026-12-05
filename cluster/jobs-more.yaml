@@ -16,12 +16,12 @@ spec:
       containers:
         - name: run
           image: ruby:3.3
-          command: [python3, /code/resolve.py, rubygems, "6"]
+          command: [python3, /code/resolve.py, rubygems, "24"]
           env:
             - {name: HOME, value: /tmp}
           resources:
             requests: {cpu: "2", memory: 2Gi}
-            limits: {cpu: "8", memory: 28Gi}   # every bundler holds a lot of the gem index
+            limits: {cpu: "20", memory: 40Gi}   # every bundler holds a lot of the gem index
           volumeMounts:
             - {name: code, mountPath: /code}
             - {name: in, mountPath: /in}
@@ -47,7 +47,7 @@ spec:
       containers:
         - name: run
           image: golang:1
-          command: [python3, /code/resolve.py, go, "12"]
+          command: [python3, /code/resolve.py, go, "40"]
           env:
             - {name: HOME, value: /tmp}
           resources:
