@@ -60,7 +60,7 @@ def get(url):
     return data
 
 
-def pmap(fn, items, workers=12):
+def pmap(fn, items, workers=24):
     with concurrent.futures.ThreadPoolExecutor(workers) as pool:
         return list(pool.map(fn, items))
 
