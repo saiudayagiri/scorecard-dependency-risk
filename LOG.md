@@ -565,3 +565,60 @@ that it could not.
 
 Run this for all 10,000 packages per ecosystem, then build Syft SBOMs from the
 lockfiles.
+
+---
+
+## 12. The 10,000 run: did entry 9 hold? (6 Dec 2026)
+
+**What I ran**
+
+```
+python3 sample.py 10000
+python3 collect.py 10000
+SNAPSHOT=10000 python3 analyze.py 5 one-per-repo > results/10000/main.txt
+```
+
+Same code and definitions as the 2,000 run. Dependencies still from deps.dev
+here, so Rust is left out of this entry (entry 11).
+
+**What I got**
+
+38,782 package versions, 18,319 repositories, 12,710 with a Scorecard result.
+
+| | PyPI 2,000 | PyPI 10,000 | npm 2,000 | npm 10,000 |
+|---|---|---|---|---|
+| Roots analysed (one per repo, >= 5 deps) | 310 | 1,671 | 270 | 1,396 |
+| Well-scored roots (>= 7.0) | 59 | 148 | 21 | 118 |
+| Root has a Scorecard result | 69% | 58% | 84% | 80% |
+| Roots with a dependency below 5.0 | 70% | 78% [75-79] | 97% | 98% [97-99] |
+| Same, well-scored roots only | 68% | 76% [68-82] | 90% | 93% [87-97] |
+| Share of low deps: well-scored / others | 12% / 15% | 14% / 17% | 42% / 63% | 45% / 64% |
+| Rank correlation root vs dependencies | 0.04 | 0.05 [-0.00 to 0.09] | 0.36 | 0.40 [0.35 to 0.45] |
+| Roots with a known-vulnerable dependency | 9% | 12% | 7% | 21% |
+| Roots reached by the 10 most shared weak packages | 43% | 47% [45-50] | 31% | 49% [46-51] |
+
+**My predictions from entry 10**
+
+| Prediction | Result |
+|---|---|
+| PyPI correlation stays inside -0.1 to 0.15 | Yes, 0.05 |
+| npm correlation stays between 0.2 and 0.5 | Yes, 0.40 |
+| "At least one low dependency" around 70% PyPI, above 90% npm | Yes for npm (98%). PyPI is 78%, higher than I said |
+| The ten most shared weak packages reach a smaller share | **No, wrong.** It went up: 43% to 47% in PyPI, 31% to 49% in npm |
+
+**What I think so far**
+
+- The two main findings held on five times more data, with much tighter
+  intervals. In PyPI a root's score does not predict its dependencies' scores
+  (0.05). In npm it does, moderately (0.40).
+- I was wrong about concentration. Less popular projects do not use more
+  varied weak dependencies. They lean on the same few even more. six is under
+  264 of 1,671 PyPI roots, function-bind under 277 of 1,396 npm roots. This
+  makes the "short list of packages to help" finding stronger, not weaker.
+- Going down the popularity list, fewer roots have a Scorecard result at all
+  (PyPI 69% to 58%). The further from the top, the less can be measured.
+- Known-vulnerable dependencies are more common further down (npm 7% to 21%).
+
+A small thing I fixed on the way: two runs of `analyze.py` printed tied rows in
+a different order. The numbers were the same. It now sorts ties by name so the
+result files are identical every time.
