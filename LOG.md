@@ -934,3 +934,35 @@ One query takes 15 to 25 seconds on the in-memory store.
   the full numbers the files stay the main path and GUAC is the cross-check.
   With the Postgres backend this would probably be different, I could not run
   it on this cluster (entry 13).
+
+## 20. The same run at 15,000 packages
+
+I had the compute, so I ran the two finished ecosystems at 15,000 packages
+each instead of 10,000, the full length of the PyPI and npm popularity lists.
+
+**What I ran**
+
+`SNAPSHOT=15000pm python3 analyze.py 5 one-per-repo`. Results in
+`results/15000/main.txt`. (Rust and the two new ecosystems are still resolving;
+this is PyPI and npm.)
+
+**What I got**
+
+| | PyPI 10k | PyPI 15k | npm 10k | npm 15k |
+|---|---|---|---|---|
+| Analysed roots | 1,699 | 2,404 | 1,623 | 2,474 |
+| At least one dependency below 5.0 | 78% | 78% | 98% | 98% |
+| Rank correlation root vs dependencies | 0.05 | -0.00 [-0.04 to 0.04] | 0.37 | 0.31 [0.27 to 0.35] |
+| Reached by the 10 most shared weak packages | 49% | 49% | 55% | 58% |
+| Root has a Scorecard result | 58% | 53% | 81% | 79% |
+
+**What I think so far**
+
+- Nothing moved. 40% more analysed roots, same answers, tighter intervals.
+  The PyPI correlation is now flat to three decimals.
+- Going further down the list keeps lowering the share of roots that have a
+  Scorecard result at all (PyPI 58% to 53%). The measurable part of the
+  ecosystem thins out past the first few thousand packages. So more packages
+  is not simply more data: it is more data about less-scored projects.
+- This is a good place to stop adding PyPI and npm packages. The list itself
+  ends near here, and the numbers have stopped changing.
