@@ -63,7 +63,7 @@ Q3 shared weak points
   top  1 weak packages reach 37/162 = 23% [17-30] of analysed roots
   top  5 weak packages reach 77/162 = 48% [40-55] of analysed roots
   top 10 weak packages reach 107/162 = 66% [58-73] of analysed roots
-  top 20 weak packages reach 121/162 = 75% [67-81] of analysed roots
+  top 20 weak packages reach 117/162 = 72% [65-79] of analysed roots
     h11                              37 roots   score 4.4
     six                              33 roots   score 3.7
     filelock                         21 roots   score 8.6   has known vulnerability
@@ -103,8 +103,8 @@ Q1 failing checks, share of scored repositories
   License                  13/799 = 2% [1-3]
   Binary-Artifacts         4/799 = 1% [0-1]
   Dangerous-Workflow       2/661 = 0% [0-1]
-  Packaging                0/83 = 0% [0-4]
   Contributors             0/35 = 0% [0-10]
+  Packaging                0/83 = 0% [0-4]
 Q2 hidden dependency risk
   root score median 3.9;  dependency score median 3.8
   main: well-scored >= 7.0, low < 5.0
@@ -176,9 +176,9 @@ Q1 failing checks, share of scored repositories
   License                  37/708 = 5% [4-7]
   Binary-Artifacts         6/711 = 1% [0-2]
   Dangerous-Workflow       4/542 = 1% [0-2]
-  Packaging                0/43 = 0% [0-8]
   CI-Tests                 0/5 = 0% [0-43]
   Contributors             0/5 = 0% [0-43]
+  Packaging                0/43 = 0% [0-8]
 Q2 hidden dependency risk
   root score median 4.0;  dependency score median 5.0
   main: well-scored >= 7.0, low < 5.0

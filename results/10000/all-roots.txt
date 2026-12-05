@@ -174,8 +174,8 @@ Q1 failing checks, share of scored repositories
   Vulnerabilities          1/45 = 2% [0-12]
   Dangerous-Workflow       10/1568 = 1% [0-1]
   Binary-Artifacts         14/2212 = 1% [0-1]
-  Packaging                0/133 = 0% [0-3]
   CI-Tests                 0/9 = 0% [0-30]
+  Packaging                0/133 = 0% [0-3]
 Q2 hidden dependency risk
   root score median 3.5;  dependency score median 5.0
   main: well-scored >= 7.0, low < 5.0

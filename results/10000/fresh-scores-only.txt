@@ -29,8 +29,8 @@ Q1 failing checks, share of scored repositories
   License                  40/1999 = 2% [1-3]
   CI-Tests                 1/57 = 2% [0-9]
   Binary-Artifacts         19/1998 = 1% [1-1]
-  Packaging                0/758 = 0% [0-1]
   Dependency-Update-Tool   0/60 = 0% [0-6]
+  Packaging                0/758 = 0% [0-1]
 Q2 hidden dependency risk
   root score median 4.5;  dependency score median 6.6
   main: well-scored >= 7.0, low < 5.0
@@ -63,7 +63,7 @@ Q3 shared weak points
   top  1 weak packages reach 179/1206 = 15% [13-17] of analysed roots
   top  5 weak packages reach 416/1206 = 34% [32-37] of analysed roots
   top 10 weak packages reach 547/1206 = 45% [43-48] of analysed roots
-  top 20 weak packages reach 636/1206 = 53% [50-56] of analysed roots
+  top 20 weak packages reach 624/1206 = 52% [49-55] of analysed roots
     six                             179 roots   score 3.7
     h11                             119 roots   score 4.4
     mdurl                            89 roots   score 3.4
@@ -103,8 +103,8 @@ Q1 failing checks, share of scored repositories
   Contributors             2/54 = 4% [1-13]
   Dangerous-Workflow       15/2167 = 1% [0-1]
   Binary-Artifacts         16/3165 = 1% [0-1]
-  Packaging                0/254 = 0% [0-1]
   Dependency-Update-Tool   0/54 = 0% [0-7]
+  Packaging                0/254 = 0% [0-1]
 Q2 hidden dependency risk
   root score median 3.8;  dependency score median 3.8
   main: well-scored >= 7.0, low < 5.0
@@ -176,9 +176,9 @@ Q1 failing checks, share of scored repositories
   License                  93/1635 = 6% [5-7]
   Binary-Artifacts         12/1635 = 1% [0-1]
   Dangerous-Workflow       7/1199 = 1% [0-1]
-  Packaging                0/89 = 0% [0-4]
   CI-Tests                 0/7 = 0% [0-35]
   Dependency-Update-Tool   0/7 = 0% [0-35]
+  Packaging                0/89 = 0% [0-4]
 Q2 hidden dependency risk
   root score median 3.3;  dependency score median 5.0
   main: well-scored >= 7.0, low < 5.0
@@ -220,5 +220,5 @@ Q3 shared weak points
     num-traits                      324 roots   score 3.8
     winapi-i686-pc-windows-gnu      323 roots   score 2.5
     winapi-x86_64-pc-windows-gnu    323 roots   score 2.5
-    rustversion                     266 roots   score 4.0
     once_cell                       266 roots   score 4.0
+    rustversion                     266 roots   score 4.0

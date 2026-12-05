@@ -172,7 +172,7 @@ def report(eco):
             if s >= 0:
                 seen[name] += 1
                 fails[name] += s <= 3
-    for name in sorted(seen, key=lambda n: -fails[n] / seen[n]):
+    for name in sorted(seen, key=lambda n: (-fails[n] / seen[n], n)):
         print(f"  {name:24} {pct(fails[name], seen[name])}")
 
     print("Q2 hidden dependency risk")
@@ -234,7 +234,7 @@ def report(eco):
                 reach[d["name"]].add(r["name"])
                 info[d["name"]] = (s, bool(p["vulns"]))
     affected = set().union(*reach.values()) if reach else set()
-    ranked = sorted(reach.items(), key=lambda kv: -len(kv[1]))
+    ranked = sorted(reach.items(), key=lambda kv: (-len(kv[1]), kv[0]))
     print(f"  weak packages (score < {LOW} or known vulnerability): {len(reach)}")
     print(f"  analysed roots depending on at least one: {pct(len(affected), len(analysed))}")
     for k in (1, 5, 10, 20):

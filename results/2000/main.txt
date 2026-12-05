@@ -61,15 +61,15 @@ Q3 shared weak points
   weak packages (score < 5.0 or known vulnerability): 259
   analysed roots depending on at least one: 220/310 = 71% [66-76]
   top  1 weak packages reach 42/310 = 14% [10-18] of analysed roots
-  top  5 weak packages reach 102/310 = 33% [28-38] of analysed roots
+  top  5 weak packages reach 91/310 = 29% [25-35] of analysed roots
   top 10 weak packages reach 134/310 = 43% [38-49] of analysed roots
   top 20 weak packages reach 163/310 = 53% [47-58] of analysed roots
     six                              42 roots   score 3.7
     h11                              39 roots   score 4.4
     filelock                         23 roots   score 8.6   has known vulnerability
     jsonschema-specifications        22 roots   score 4.9
-    wrapt                            19 roots   score 3.8
     httpcore                         19 roots   score 4.7
+    wrapt                            19 roots   score 3.8
     mdurl                            17 roots   score 3.4
     requests-oauthlib                15 roots   score 4.3
     setuptools                       15 roots   score 4.7
@@ -103,8 +103,8 @@ Q1 failing checks, share of scored repositories
   License                  15/911 = 2% [1-3]
   Binary-Artifacts         5/911 = 1% [0-1]
   Dangerous-Workflow       2/740 = 0% [0-1]
-  Packaging                0/89 = 0% [0-4]
   Contributors             0/35 = 0% [0-10]
+  Packaging                0/89 = 0% [0-4]
 Q2 hidden dependency risk
   root score median 3.9;  dependency score median 3.8
   main: well-scored >= 7.0, low < 5.0
@@ -176,9 +176,9 @@ Q1 failing checks, share of scored repositories
   License                  34/754 = 5% [3-6]
   Binary-Artifacts         6/757 = 1% [0-2]
   Dangerous-Workflow       4/576 = 1% [0-2]
-  Packaging                0/46 = 0% [0-8]
   CI-Tests                 0/5 = 0% [0-43]
   Contributors             0/5 = 0% [0-43]
+  Packaging                0/46 = 0% [0-8]
 Q2 hidden dependency risk
   root score median 3.9;  dependency score median 5.0
   main: well-scored >= 7.0, low < 5.0

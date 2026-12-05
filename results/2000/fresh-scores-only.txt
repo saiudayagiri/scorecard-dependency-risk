@@ -63,7 +63,7 @@ Q3 shared weak points
   top  1 weak packages reach 35/247 = 14% [10-19] of analysed roots
   top  5 weak packages reach 76/247 = 31% [25-37] of analysed roots
   top 10 weak packages reach 110/247 = 45% [38-51] of analysed roots
-  top 20 weak packages reach 126/247 = 51% [45-57] of analysed roots
+  top 20 weak packages reach 123/247 = 50% [44-56] of analysed roots
     h11                              35 roots   score 4.4
     six                              34 roots   score 3.7
     filelock                         21 roots   score 8.6   has known vulnerability
@@ -102,9 +102,9 @@ Q1 failing checks, share of scored repositories
   License                  8/763 = 1% [1-2]
   Binary-Artifacts         5/763 = 1% [0-2]
   Dangerous-Workflow       2/623 = 0% [0-1]
-  Packaging                0/80 = 0% [0-5]
   Contributors             0/26 = 0% [0-13]
   Dependency-Update-Tool   0/26 = 0% [0-13]
+  Packaging                0/80 = 0% [0-5]
 Q2 hidden dependency risk
   root score median 3.9;  dependency score median 3.8
   main: well-scored >= 7.0, low < 5.0
@@ -137,7 +137,7 @@ Q3 shared weak points
   top  1 weak packages reach 64/238 = 27% [22-33] of analysed roots
   top  5 weak packages reach 67/238 = 28% [23-34] of analysed roots
   top 10 weak packages reach 99/238 = 42% [36-48] of analysed roots
-  top 20 weak packages reach 123/238 = 52% [45-58] of analysed roots
+  top 20 weak packages reach 110/238 = 46% [40-53] of analysed roots
     hasown                           64 roots   score 3.8
     gopd                             63 roots   score 3.8
     has-symbols                      59 roots   score 3.8
@@ -175,10 +175,10 @@ Q1 failing checks, share of scored repositories
   License                  18/600 = 3% [2-5]
   Binary-Artifacts         5/600 = 1% [0-2]
   Dangerous-Workflow       3/467 = 1% [0-2]
-  Packaging                0/29 = 0% [0-12]
   CI-Tests                 0/3 = 0% [0-56]
   Contributors             0/3 = 0% [0-56]
   Dependency-Update-Tool   0/3 = 0% [0-56]
+  Packaging                0/29 = 0% [0-12]
 Q2 hidden dependency risk
   root score median 3.8;  dependency score median 5.0
   main: well-scored >= 7.0, low < 5.0

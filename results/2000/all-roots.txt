@@ -137,8 +137,8 @@ Q3 shared weak points
   top 10 weak packages reach 215/414 = 52% [47-57] of analysed roots
   top 20 weak packages reach 232/414 = 56% [51-61] of analysed roots
     function-bind                    85 roots   score 4.5
-    hasown                           84 roots   score 3.8
     debug                            84 roots   score 2.8
+    hasown                           84 roots   score 3.8
     gopd                             81 roots   score 3.8
     has-symbols                      76 roots   score 3.8
     generator-function               75 roots   score 3.1
@@ -173,9 +173,9 @@ Q1 failing checks, share of scored repositories
   License                  40/772 = 5% [4-7]
   Binary-Artifacts         6/776 = 1% [0-2]
   Dangerous-Workflow       4/588 = 1% [0-2]
-  Packaging                0/47 = 0% [0-8]
   CI-Tests                 0/5 = 0% [0-43]
   Contributors             0/5 = 0% [0-43]
+  Packaging                0/47 = 0% [0-8]
 Q2 hidden dependency risk
   root score median 4.2;  dependency score median 5.0
   main: well-scored >= 7.0, low < 5.0
@@ -207,7 +207,7 @@ Q3 shared weak points
   analysed roots depending on at least one: 531/536 = 99% [98-100]
   top  1 weak packages reach 397/536 = 74% [70-78] of analysed roots
   top  5 weak packages reach 468/536 = 87% [84-90] of analysed roots
-  top 10 weak packages reach 483/536 = 90% [87-92] of analysed roots
+  top 10 weak packages reach 487/536 = 91% [88-93] of analysed roots
   top 20 weak packages reach 502/536 = 94% [91-95] of analysed roots
     quote                           397 roots   score 4.3
     cfg-if                          268 roots   score 3.9
@@ -216,6 +216,6 @@ Q3 shared weak points
     num-traits                      132 roots   score 3.8
     rustversion                     117 roots   score 4.0
     winapi-util                     117 roots   score 4.0
+    once_cell                       108 roots   score 4.0
     winapi                          108 roots   score 2.5
     winapi-i686-pc-windows-gnu      108 roots   score 2.5
-    winapi-x86_64-pc-windows-gnu    108 roots   score 2.5
