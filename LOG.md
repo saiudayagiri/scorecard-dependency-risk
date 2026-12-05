@@ -505,3 +505,63 @@ popularity list.
   2,000 run, because less popular roots use more varied dependencies.
 
 If any of these fails I will say so in the next entry.
+
+---
+
+## 11. Checking deps.dev against the real package managers (6 Dec 2026)
+
+Until now every dependency list came from deps.dev. Entry 5 and 8 showed it lags
+and fails for a lot of Rust. So I wanted to know how far its lists are from
+what pip, npm and cargo really resolve.
+
+**What I ran**
+
+`cluster/resolve.py` on a k3s cluster (one 24-core node), as three Kubernetes
+jobs. For each package it asks the real package manager for the resolved
+dependency set, without installing or running any package code:
+
+- pip: `pip install --dry-run --only-binary=:all: --report`
+- npm: `npm install --package-lock-only --ignore-scripts --omit=dev`
+- cargo: `cargo generate-lockfile`, then `cargo metadata --filter-platform` to
+  mark which dependencies are not used on Linux
+
+First a test with 18 packages per ecosystem: 12 that deps.dev resolved and 6
+that it could not.
+
+**What I got**
+
+- All 54 resolved, including the 18 deps.dev had no graph for (pyyaml, syn,
+  hashbrown, quote, cross-spawn ...).
+- PyPI and npm: same number of dependencies as deps.dev for all 24 comparable
+  packages. Only some versions differ, because the package manager resolves
+  today and deps.dev resolved earlier.
+- Rust: very different.
+
+| Crate | cargo | deps.dev |
+|---|---|---|
+| itertools 0.15.0 | 1 | 81 |
+| unicode-ident 1.0.27 | 0 | 53 |
+| getrandom 0.4.3 | 3 | 36 |
+| proc-macro2 1.0.107 | 1 | 15 |
+| memchr 2.8.3 | 0 | 9 |
+| regex-syntax 0.8.11 | 0 | 6 |
+| cfg-if 1.0.5 | 0 | 1 |
+
+**What I think so far**
+
+- **The Rust numbers in entries 6 and 9 are wrong and I withdraw them.** deps.dev
+  counts far more dependencies for a crate than cargo gives a user of that
+  crate. The likely reason is dev dependencies and optional features being
+  included, which I already suspected in entry 5. itertools does not make
+  anyone depend on 81 packages.
+- PyPI and npm lists from deps.dev look right on this small test. The bigger
+  run will say how often they differ.
+- From now on the package manager is the source for dependencies, in all three
+  ecosystems, at the newest release. deps.dev stays only for mapping a package
+  to its repository. This also removes the "older release" fallback from
+  entry 5.
+
+**Next**
+
+Run this for all 10,000 packages per ecosystem, then build Syft SBOMs from the
+lockfiles.
