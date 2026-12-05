@@ -40,7 +40,7 @@ spec:
           volumeMounts:
             - {name: code, mountPath: /code}
             - {name: in, mountPath: /in}
-            - {name: out, mountPath: /out}
+            - {name: out, mountPath: /out, subPath: run-SAMPLE}   # run.sh puts the sample size here
       volumes:
         - {name: code, configMap: {name: code}}
         - {name: in, configMap: {name: inputs}}
@@ -71,7 +71,7 @@ spec:
           volumeMounts:
             - {name: code, mountPath: /code}
             - {name: in, mountPath: /in}
-            - {name: out, mountPath: /out}
+            - {name: out, mountPath: /out, subPath: run-SAMPLE}   # run.sh puts the sample size here
       volumes:
         - {name: code, configMap: {name: code}}
         - {name: in, configMap: {name: inputs}}
@@ -100,7 +100,7 @@ spec:
           volumeMounts:
             - {name: code, mountPath: /code}
             - {name: in, mountPath: /in}
-            - {name: out, mountPath: /out}
+            - {name: out, mountPath: /out, subPath: run-SAMPLE}   # run.sh puts the sample size here
       volumes:
         - {name: code, configMap: {name: code}}
         - {name: in, configMap: {name: inputs}}
