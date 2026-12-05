@@ -276,11 +276,16 @@ function scatter() {
   g += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="${css("--axis")}"/>`;
   g += `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">Project's own score</text>`;
   g += `<text transform="translate(12 ${(H - B + T) / 2}) rotate(-90)" text-anchor="middle">Median score of its dependencies</text>`;
+  // the corner this study is about: project looks fine, its dependencies do not
+  const good = E.scatter.filter(p => p[0] >= DATA.low), hid = good.filter(p => p[1] < DATA.low);
+  g += `<rect x="${x(DATA.low)}" y="${y(DATA.low)}" width="${x(10) - x(DATA.low)}" height="${y(0) - y(DATA.low)}" fill="${css("--low")}" fill-opacity=".14" stroke="${css("--low")}" stroke-dasharray="4 3"/>`;
   E.scatter.forEach(p => { g += `<circle class="pt" cx="${x(p[0])}" cy="${y(p[1])}" r="3" fill="${css("--series")}" fill-opacity=".45" data-i="${p[2]}" data-x="Median dependency score ${p[1].toFixed(1)}"/>`; });
+  g += `<text class="title" x="${x(10) - 6}" y="${y(0) - 24}" text-anchor="end" font-weight="600">Project ${DATA.low}+, dependencies below ${DATA.low}</text>` +
+    `<text class="title" x="${x(10) - 6}" y="${y(0) - 8}" text-anchor="end">${hid.length.toLocaleString()} of ${good.length.toLocaleString()} projects scoring ${DATA.low}+ (${good.length ? pct(hid.length / good.length) : "–"})</text>`;
   $("scatter").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Project score against median dependency score">${g}</svg>`;
   hover($("scatter"), p => { show(p[0]); $("q").scrollIntoView({ behavior: "smooth", block: "center" }); });
   const sp = E.spearman, word = Math.abs(sp.r) < 0.1 ? "no visible link" : sp.r < 0.3 ? "a weak link" : sp.r < 0.5 ? "a moderate link" : "a strong link";
-  $("scattercap").textContent = `Each dot is one ${NAMES[eco]} project with at least ${DATA.min_deps} dependencies (${sp.n.toLocaleString()} shown, one per repository). If good projects picked good dependencies the dots would rise to the right. Here there is ${word}: rank correlation ${sp.r.toFixed(2)}. Click a dot to open it.`;
+  $("scattercap").textContent = `Each dot is one ${NAMES[eco]} project with at least ${DATA.min_deps} dependencies (${sp.n.toLocaleString()} shown, one per repository). If good projects picked good dependencies the dots would rise to the right. Here there is ${word}: rank correlation ${sp.r.toFixed(2)}. The shaded corner is the case this study is about: the project itself scores ${DATA.low} or more, but half or more of its dependencies score below ${DATA.low}. Click a dot to open it.`;
 }
 
 function hbars(el, items, max, label, value, extra, pkgIndex) {
