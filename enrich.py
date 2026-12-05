@@ -19,7 +19,8 @@ from collect import DEPS, get, osv, pmap, quote, scorecard
 TAG = sys.argv[1] if len(sys.argv) > 1 else "10000"
 SRC = f"data/resolved-{TAG}"
 OUT = f"data/snapshot-{TAG}pm"
-ECOSYSTEMS = ("pypi", "npm", "cargo")
+# every ecosystem that has a resolver file in the folder
+ECOSYSTEMS = [e for e in ("pypi", "npm", "cargo", "rubygems", "go") if os.path.exists(f"{SRC}/{e}.jsonl.gz")]
 
 
 def repos_in(data):

@@ -25,7 +25,7 @@ import urllib.request
 DEPS = "https://api.deps.dev/v3"
 SCORECARD = "https://api.scorecard.dev/projects/"
 OSV = "https://api.osv.dev/v1/querybatch"
-OSV_ECOSYSTEM = {"pypi": "PyPI", "npm": "npm", "cargo": "crates.io"}
+OSV_ECOSYSTEM = {"pypi": "PyPI", "npm": "npm", "cargo": "crates.io", "rubygems": "RubyGems", "go": "Go"}
 CACHE = "data/cache"
 TAG = sys.argv[1] if len(sys.argv) > 1 else "2000"
 OUT = f"data/snapshot-{TAG}"
