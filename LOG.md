@@ -40,3 +40,33 @@ python3 exploration/mini_pipeline.py flask 3.0.0
   same day. I have to pick one source and write down the date.
 - deps.dev resolved requests 2.31.0 (from 2023) with today's newest dependencies.
   So "which version of the dependency" is a decision, not a given.
+
+---
+
+## 2. Running Scorecard myself (5 Dec 2026)
+
+**What I ran**
+
+- The Scorecard GitHub Action (v2.6.0, example workflow from the action's README)
+  on an empty test repo.
+- Scorecard v5.7.0 in Docker on a real project I maintain,
+  `nst-sdc/Open-Source-Tracker-NST`.
+
+**What I got**
+
+- Empty test repo: 4.2. A new repo gets 0 on Maintained for its first 90 days,
+  and 0 on License, Security-Policy and Branch-Protection until you add them.
+- My project: 4.5. It got 10 on Maintained and CI-Tests, and 0 on
+  Vulnerabilities with 48 known advisories in its dependencies.
+- A repo that runs the action itself gets 18 checks. Repos that are only scanned
+  by the weekly Scorecard job get fewer.
+
+**What I think so far**
+
+- My own project is an example of the research question: actively maintained,
+  CI on every PR, and 48 dependency vulnerabilities.
+- The Vulnerabilities check inside Scorecard uses OSV data. So "Scorecard score"
+  and "OSV vulnerabilities" are not two independent measurements. If I compare
+  them I should either drop that check from the score or compare check by check.
+- The number of checks is not the same for every repo, so comparing total scores
+  between repos is not fully fair. Comparing single checks is safer.
