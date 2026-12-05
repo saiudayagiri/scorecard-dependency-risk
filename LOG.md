@@ -177,3 +177,76 @@ Scorecard result, 14 package versions with a known vulnerability.
 - Some of the failing requirements are dev dependencies (trybuild). So deps.dev
   seems to include dev dependencies for Rust. I need to check if that is true
   for the graphs that did resolve.
+
+---
+
+## 6. Pilot results (6 Dec 2026)
+
+**What I ran**
+
+```
+python3 analyze.py
+```
+
+**What I got**
+
+Coverage:
+
+| | PyPI | npm | crates.io |
+|---|---|---|---|
+| Roots with a Scorecard result | 77 / 99 | 90 / 95 | 58 / 63 |
+| Roots with a score and at least one external dependency | 32 | 35 | 39 |
+| Dependency links with a Scorecard result | 84% | 81% | 81% |
+| Median root score | 6.7 | 4.2 | 5.0 |
+
+Question 1, checks failing most often (share of scored repos):
+
+| PyPI | npm | crates.io |
+|---|---|---|
+| CII-Best-Practices 88% | Branch-Protection 98% | CII-Best-Practices 100% |
+| Branch-Protection 76% | CII-Best-Practices 98% | SAST 94% |
+| SAST 64% | Fuzzing 98% | Branch-Protection 87% |
+| Pinned-Dependencies 54% | SAST 90% | Pinned-Dependencies 82% |
+| Signed-Releases 54% | Pinned-Dependencies 78% | Fuzzing 80% |
+
+Question 2, roots that have at least one low-scoring (< 5.0) external dependency:
+
+| | PyPI | npm | crates.io |
+|---|---|---|---|
+| Well-scored roots (>= 7.0) | 6 / 15 | 2 / 3 | 2 / 3 |
+| All scored roots with dependencies | 9 / 32 (28%) | 29 / 35 (83%) | 33 / 39 (85%) |
+| With a dependency that has a known vulnerability | 0 / 32 | 1 / 35 | 8 / 39 |
+
+Question 3, weak packages that most roots depend on: h11 and six (PyPI),
+ansi-regex and get-east-asian-width (npm), quote and cfg-if (crates.io).
+
+**What I think so far**
+
+These numbers are too small to be a result. What the pilot really showed:
+
+- **The sample is wrong for this question.** The most downloaded packages are
+  mostly small libraries at the bottom of the tree (six, idna, semver, debug).
+  Only about a third of them have any external dependency. For question 2 I
+  ended with 15, 3 and 3 well-scored roots. Nothing can be claimed from that.
+  The sample has to be projects that sit higher up: applications and
+  frameworks, or at least packages with a minimum number of dependencies.
+- **The ecosystems are very different at the top.** Median score of the most
+  downloaded packages is 6.7 on PyPI and 4.2 on npm. With a fixed 7.0 line
+  almost no npm package counts as well-scored. A fixed threshold may hide more
+  than it shows. Comparing a root with its own dependencies (the gap) could be
+  fairer than one cut-off for all ecosystems.
+- **Known vulnerabilities are rare when you resolve to the newest versions.**
+  No PyPI root had one. That is expected: newest versions are patched. So the newest
+  resolution gives a lower bound. What users really have installed is older.
+- **Some checks fail for almost everyone.** CII-Best-Practices and SAST fail in
+  64% to 100% of repos. A check that nearly all repos fail cannot separate good
+  from weak. The useful checks are the ones in the middle.
+- **Missing scores are about one in five dependency links** in every ecosystem.
+
+**Next**
+
+1. Change the sample to roots that have dependencies, and make it much bigger.
+2. Resolve Rust dependencies from crates.io so that ecosystem is not biased.
+3. Recompute scores without the Vulnerabilities check and see if results move.
+4. Add uncertainty (confidence intervals) before stating any percentage.
+5. Load the snapshot into GUAC and check that it gives the same counts.
