@@ -13,6 +13,7 @@ The snapshot is data/snapshot-2000 unless SNAPSHOT=<N> is set.
 """
 import collections
 import datetime
+import gzip
 import json
 import math
 import os
@@ -30,7 +31,9 @@ ECOSYSTEMS = ("pypi", "npm", "cargo")
 
 
 def load(name):
-    with open(f"{SNAPSHOT}/{name}") as f:
+    path = f"{SNAPSHOT}/{name}"
+    opener = gzip.open if os.path.exists(path + ".gz") else open
+    with opener(path + ".gz" if opener is gzip.open else path, "rt") as f:
         return [json.loads(line) for line in f]
 
 
