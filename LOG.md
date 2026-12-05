@@ -295,3 +295,50 @@ If well-scored roots choose better dependencies, the correlation is clearly
 positive and their share of weak dependencies is lower. If a good score says
 nothing about what is underneath, the correlation is near zero. That is the
 real test of the research question.
+
+---
+
+## 8. The bigger collection (6 Dec 2026)
+
+**What I ran**
+
+```
+python3 sample.py 2000
+python3 collect.py
+```
+
+About 35 minutes. Every API answer is cached, so a rerun takes seconds.
+
+**What I got**
+
+| | PyPI | npm | crates.io |
+|---|---|---|---|
+| Sampled | 2,000 | 2,000 | 2,000 |
+| Dependency graph resolved | 1,950 (98%) | 1,946 (97%) | 1,223 (61%) |
+| Used an older release because the newest had no graph | 615 | 430 | 149 |
+| Root has a Scorecard result | 1,348 | 1,635 | 905 |
+| With a score and at least 5 external dependencies | 466 | 414 | 536 |
+
+In total: 7,839 package versions, 7,566 with a source repo, 4,344 repos, 3,339
+with a Scorecard result, 189 package versions with a known vulnerability.
+
+Where the scores came from: 2,847 from api.scorecard.dev, 492 from the deps.dev
+copy, 1,005 repos have none. 564 of the 3,339 scores are older than 90 days, and
+almost all of those are the deps.dev copies.
+
+I checked five scores by hand against the live Scorecard API (six, debug,
+quote, filelock, wrapt). The four that the API has were identical. wrapt is not
+in the API, its score is from deps.dev.
+
+**What I think so far**
+
+- Rust did not get better with a bigger sample: 61% resolved, and 683 of the 777
+  failures are the same deps.dev "no candidates found" error. As decided in
+  entry 7, Rust is reported separately and I do not mix it into the main claims.
+- A third of the most downloaded PyPI packages have no Scorecard result at all.
+  Before asking about dependencies, a lot of important roots cannot be scored.
+- Many roots live in the same repository: 118 npm roots are babel, 52 PyPI roots
+  are google-cloud-python, 42 are the Azure SDK. They share one score and
+  similar dependencies, so they are not separate observations. I did not plan
+  for this in entry 7. See entry 9.
+
