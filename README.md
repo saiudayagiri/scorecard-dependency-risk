@@ -35,6 +35,20 @@ python3 collect.py 2000
 python3 analyze.py
 ```
 
+## Check your own project
+
+`check.py` reads a lock file and tells you the Scorecard status of everything in it:
+
+    python3 check.py path/to/package-lock.json
+    python3 check.py path/to/Cargo.lock
+    python3 check.py path/to/requirements.txt
+
+It prints how many dependencies score below 5, which ones have no score at all,
+which have a known vulnerability, and the weak checks of the lowest ones. It
+installs nothing and runs no package code. `--json` gives the same as JSON.
+
+There is also a page to browse the study data: https://depstudy.airis.org.in/
+
 ## Status
 
 Pilot only. The numbers in the log are from 100 packages per ecosystem and are
