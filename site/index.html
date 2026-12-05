@@ -106,6 +106,8 @@
       <h2>Does a good score mean good dependencies?</h2>
       <p class="sub" id="scattercap"></p>
       <div id="scatter"></div>
+      <p class="sub" id="cornercap" style="margin-top:12px"></p>
+      <div class="tablewrap" style="max-height:230px"><table><tbody id="corner"></tbody></table></div>
     </div>
     <div class="card">
       <h2>The weak packages most projects share</h2>
@@ -284,6 +286,13 @@ function scatter() {
     `<text class="title" x="${x(10) - 6}" y="${y(0) - 8}" text-anchor="end">${hid.length.toLocaleString()} of ${good.length.toLocaleString()} projects scoring ${DATA.low}+ (${good.length ? pct(hid.length / good.length) : "–"})</text>`;
   $("scatter").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Project score against median dependency score">${g}</svg>`;
   hover($("scatter"), p => { show(p[0]); $("q").scrollIntoView({ behavior: "smooth", block: "center" }); });
+  // list the projects in the shaded corner, most downloaded first
+  const rankOf = new Map(E.roots.map(r => [r[0], r[1]]));
+  const inCorner = hid.slice().sort((p, q) => rankOf.get(p[2]) - rankOf.get(q[2]));
+  $("cornercap").textContent = inCorner.length ? `The ${inCorner.length.toLocaleString()} projects in the shaded corner, most downloaded first:` : "No project is in the shaded corner.";
+  $("corner").innerHTML = inCorner.slice(0, 200).map(p => { const k = E.packages[p[2]];
+    return `<tr class="pt" data-n="${esc(k[0])}"><td>${esc(k[0])}</td><td class="num">own ${p[0].toFixed(1)}</td><td class="num">dependencies ${p[1].toFixed(1)}</td></tr>`; }).join("");
+  $("corner").onclick = ev => { const tr = ev.target.closest("tr"); if (tr) { show(tr.dataset.n); $("q").scrollIntoView({ behavior: "smooth", block: "center" }); } };
   const sp = E.spearman, word = Math.abs(sp.r) < 0.1 ? "no visible link" : sp.r < 0.3 ? "a weak link" : sp.r < 0.5 ? "a moderate link" : "a strong link";
   $("scattercap").textContent = `Each dot is one ${NAMES[eco]} project with at least ${DATA.min_deps} dependencies (${sp.n.toLocaleString()} shown, one per repository). If good projects picked good dependencies the dots would rise to the right. Here there is ${word}: rank correlation ${sp.r.toFixed(2)}. The shaded corner is the case this study is about: the project itself scores ${DATA.low} or more, but half or more of its dependencies score below ${DATA.low}. Click a dot to open it.`;
 }
