@@ -898,3 +898,39 @@ Share of low-scoring dependency repositories that one check alone would lift to 
   low repositories are low on more checks at once.
 - This turns the concentration finding into something to do: a short list of
   packages and a short list of changes.
+
+## 19. Scores and vulnerabilities in GUAC, and the study question asked through GraphQL
+
+**What I ran**
+
+- `guacone certifier osv` on the loaded graph. It asks OSV about every package
+  GUAC knows and stores the answers as CertifyVuln. About 2 minutes.
+- `cluster/guac_load.py` adds what the SBOMs do not carry, through GraphQL
+  mutations: 19,385 source repositories, 12,894 Scorecard results with all
+  their check scores, and 42,649 links from a package version to its repository.
+- `cluster/guac_root.py` then answers my question for one package with three
+  hops in the graph: its dependencies, their repositories, their scores.
+
+**What I got**
+
+| Package | My files | GUAC GraphQL |
+|---|---|---|
+| flask | 6 dependencies, 0 below 5.0, 1 without a score | the same |
+| express | 64 dependencies, 21 below 5.0, 12 without | 65, 21 below 5.0, 13 without |
+| tokio | 1 dependency, 0 below 5.0 | the same |
+
+One query takes 15 to 25 seconds on the in-memory store.
+
+**What I think so far**
+
+- The whole chain in the project description now exists end to end on real
+  data: lock file, Syft SBOM, GUAC, Scorecard and OSV attached, question
+  answered in GraphQL. And it agrees with the plain-file analysis.
+- express has one extra package in GUAC, without a score. Same kind of
+  difference as the 8 extra npm packages in entry 16. Syft sees one entry in
+  the lock file that my reader skips. Still to find which.
+- 15 seconds a query is fine for looking things up, too slow to run the whole
+  study through GraphQL one root at a time (1,700 roots would be 8 hours). For
+  the full numbers the files stay the main path and GUAC is the cross-check.
+  With the Postgres backend this would probably be different, I could not run
+  it on this cluster (entry 13).
