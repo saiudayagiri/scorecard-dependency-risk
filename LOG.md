@@ -104,3 +104,27 @@ python3 exploration/mini_pipeline.py flask 3.0.0
   were too high. The real pipeline must join on name and version.
 - Three tools gave three different vulnerability counts for the same repo.
   Scope differences, not errors, but a report must say which scope it uses.
+
+---
+
+## 4. Decisions for the pilot (6 Dec 2026)
+
+I fixed these before running the pilot so I cannot tune them to get a nicer
+result afterwards.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Ecosystems | PyPI, npm, crates.io | Three with different habits, all covered by deps.dev, Scorecard and OSV |
+| Sample | 100 most downloaded packages per ecosystem | Simple and repeatable. Only a pilot size |
+| Version | Newest release that deps.dev has resolved, at most 180 days older than the latest | See entry 5 |
+| Dependencies | The resolved graph from deps.dev, direct and indirect | Same resolver for all three ecosystems |
+| "External" dependency | Its repo is different from the root's repo | A package in the same repo is not inherited from someone else |
+| Scorecard source | api.scorecard.dev first, deps.dev copy if missing, and I record which | One main source, fallback is visible |
+| Vulnerabilities | OSV, by exact package version | Only public advisories |
+| Well-scored | score >= 7.0 | |
+| Low-scoring | score < 5.0 | |
+| Failing check | check score 0 to 3. -1 is left out | -1 means Scorecard could not tell |
+| Missing data | Never filled in. Counted and reported separately | |
+
+Not decided yet: whether to drop the Vulnerabilities check from the score
+(entry 2), and how to treat dev dependencies (entry 3).
