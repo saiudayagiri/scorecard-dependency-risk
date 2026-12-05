@@ -342,3 +342,131 @@ in the API, its score is from deps.dev.
   similar dependencies, so they are not separate observations. I did not plan
   for this in entry 7. See entry 9.
 
+---
+
+## 9. Results of the bigger run (6 Dec 2026)
+
+**What I ran**
+
+```
+python3 analyze.py 5 one-per-repo              > results/main.txt
+python3 analyze.py 5                           > results/all-roots.txt
+python3 analyze.py 1 one-per-repo              > results/min-1-dep.txt
+python3 analyze.py 10 one-per-repo             > results/min-10-deps.txt
+python3 analyze.py 5 one-per-repo fresh-only   > results/fresh-scores-only.txt
+```
+
+**A change I made after seeing data, and why**
+
+My first run used every root. PyPI showed a rank correlation of 0.35 between a
+root's score and its dependencies' scores. Then I saw how many roots share a
+repository (entry 8), kept only the most downloaded qualifying root of each
+repository, and the PyPI correlation fell to 0.04. So the 0.35 was mostly the
+same few big repositories counted many times.
+
+"One root per repository" is now the main analysis. I am saying openly that I
+chose this after looking at results. Both versions are in `results/`.
+
+**What I got** (main analysis: at least 5 external dependencies, one root per
+repository; numbers in brackets are 95% intervals)
+
+| | PyPI | npm | crates.io (biased, see entry 8) |
+|---|---|---|---|
+| Roots analysed | 310 | 270 | 415 |
+| Median external dependencies | 10 | 15 | 19 |
+| Median root score | 5.3 | 3.9 | 3.9 |
+| Median dependency score | 6.6 | 3.8 | 5.0 |
+| Dependency links with a Scorecard result | 85% | 78% | 83% |
+
+Question 1. Checks that fail (score 0 to 3) in most scored repos:
+
+| Check | PyPI | npm | crates.io |
+|---|---|---|---|
+| CII-Best-Practices | 96% | 99% | 100% |
+| Branch-Protection | 80% | 94% | 94% |
+| Fuzzing | 79% | 98% | 87% |
+| SAST | 75% | 88% | 96% |
+| Pinned-Dependencies | 70% | 77% | 90% |
+| Token-Permissions | 68% | 79% | 80% |
+| Security-Policy | 54% | 43% | 84% |
+| Code-Review | 49% | 77% | 62% |
+| Maintained | 35% | 74% | 67% |
+
+Question 2. Hidden dependency risk:
+
+| | PyPI | npm | crates.io |
+|---|---|---|---|
+| Well-scored roots (>= 7.0) | 59 | 21 | 11 |
+| ... with at least one dependency below 5.0 | 68% [55-78] | 90% [71-97] | 100% [74-100] |
+| All analysed roots with at least one dependency below 5.0 | 70% [65-75] | 97% [95-99] | 99% [98-100] |
+| Roots with at least one dependency that has no score | 69% | 65% | 83% |
+| Roots with a dependency that has a known vulnerability | 9% [7-13] | 7% [5-11] | 32% [28-37] |
+| Share of a root's dependencies below 5.0, well-scored roots | 12% | 42% | 30% |
+| Share of a root's dependencies below 5.0, other roots | 15% | 63% | 37% |
+| Rank correlation, root score vs median dependency score | 0.04 [-0.08 to 0.16] | 0.36 [0.23 to 0.48] | 0.05 [-0.05 to 0.16] |
+
+Question 3. Shared weak points (packages below 5.0 or with a known vulnerability):
+
+| | PyPI | npm | crates.io |
+|---|---|---|---|
+| Different weak packages found | 259 | 733 | 573 |
+| Roots reached by the 10 most shared weak packages | 43% [38-49] | 31% [26-37] | 92% [89-94] |
+| Most shared | six (42 roots), h11 (39) | function-bind (81), hasown (80), gopd (79) | quote (311), cfg-if (216), ryu (155) |
+
+**Did the other versions agree?**
+
+| Check | What changed |
+|---|---|
+| Every root, not one per repository | PyPI correlation 0.35 instead of 0.04. npm 0.19 instead of 0.36. Percentages for "at least one low dependency" move by a few points only |
+| At least 1 dependency instead of 5 | "At least one low dependency" drops (PyPI 51%, npm 85%), as expected with smaller trees. Correlations stay: PyPI 0.10, npm 0.35, Rust 0.05 |
+| At least 10 dependencies | Goes up (PyPI 88%, npm 99%). Correlations: PyPI 0.14, npm 0.28, Rust 0.05 |
+| Scores older than 90 days treated as missing | PyPI 71%, npm 97%, Rust 99%. Correlations 0.00, 0.29, 0.07 |
+
+**What I think so far**
+
+1. **In PyPI and Rust, a root's Scorecard score says almost nothing about the
+   scores of what it depends on.** The correlation is near zero and the interval
+   includes zero, in every version of the analysis. In npm there is a moderate
+   positive link (about 0.3), also in every version. I did not expect the
+   ecosystems to differ like this.
+2. **Most projects with a real dependency tree have at least one low-scoring
+   dependency**, and well-scored projects are not clearly better: 68% against
+   70% in PyPI, 90% against 97% in npm. My prediction in entry 7 was right about
+   "most" and about npm being higher than PyPI.
+3. **Well-scored roots do have a somewhat smaller share of weak dependencies in
+   npm** (42% against 63%). In PyPI the difference is small (12% against 15%).
+4. **Weak dependencies are concentrated.** Ten packages reach 43% of the PyPI
+   roots and 31% of the npm roots. Helping a short list of packages would
+   improve a large part of the ecosystem. This is the most practical finding.
+5. **Missing scores are not a side issue.** Two thirds of roots have at least one
+   dependency with no Scorecard result. Any "share of low-scoring dependencies"
+   is a lower bound.
+6. **Some checks cannot tell projects apart.** CII-Best-Practices fails in 96% to
+   100% of repos. The checks with spread are Maintained, Code-Review and
+   Security-Policy.
+
+**What is still weak, and I should not overclaim**
+
+- The "by chance" comparison from entry 7 did not work. It predicted 98% where
+  I observed 70% (PyPI), because popular dependencies score better than a
+  random repo. The idea was right but my baseline was too simple. I leave the
+  numbers in the result files and do not use them.
+- Well-scored groups are small: 59, 21 and 11 roots. The intervals are wide.
+- A Scorecard score is about practices, not about being safe. "Low-scoring" is
+  not "dangerous".
+- Dependencies are the ones deps.dev resolves today, without dev dependencies
+  for PyPI and npm. Rust graphs may include dev and platform-only dependencies
+  (winapi shows up in 108 roots).
+- The sample is the most downloaded packages. It says nothing about small or
+  new projects.
+- I have not yet removed the Vulnerabilities check from the score (entry 2).
+  That check is only present for 41 of 765 PyPI repos, so the effect should be
+  small, but it is not tested.
+
+**Next**
+
+1. Remove the Vulnerabilities check from the score and rerun.
+2. Fix Rust by resolving from crates.io, or drop it and add another ecosystem.
+3. Load the snapshot into GUAC and check the counts match.
+4. Look at the ten most shared weak packages one by one: which checks they fail
+   and how hard each would be to fix.
