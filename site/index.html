@@ -131,7 +131,8 @@
 const $ = id => document.getElementById(id);
 const NAMES = { pypi: "PyPI", npm: "npm", cargo: "crates.io" };
 const PICKS = { pypi: ["flask", "requests", "django", "fastapi", "pandas", "jupyterlab"],
-                npm: ["express", "webpack", "eslint", "next", "jest", "axios"] };
+                npm: ["express", "webpack", "eslint", "next", "jest", "axios"],
+                cargo: ["tokio", "serde", "clap", "reqwest", "hyper", "rand"] };
 let DATA, eco, E, byName, sortKey = "score", sortDir = 1, current = null;
 
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -316,7 +317,7 @@ function method() {
     `The numbers at the top use projects with a Scorecard result and at least ${DATA.min_deps} dependencies from other repositories, counting one project per repository: ${E.analysed.toLocaleString()} for ${NAMES[eco]}.`,
     `${pct(E.unscored_any.k / E.unscored_any.n)} of those projects have at least one dependency with no Scorecard result, so the shares of low-scoring dependencies are lower bounds.`,
     `${pct(E.vuln_any.k / E.vuln_any.n)} have a dependency with a publicly known vulnerability (OSV) at the resolved version.`,
-    `Data collected ${esc((s.collected || "").slice(0, 10))}. Dependency lists in this version come from deps.dev. Rust is not shown yet: its lists from deps.dev turned out to be wrong and are being redone with cargo.`,
+    `Data collected ${esc((s.collected || "").slice(0, 10))}. Dependency lists come from the package managers themselves (pip, npm, cargo), resolved for the newest release of each package. Rust lists include build-time dependencies.`,
     `This is a pilot study. The full research log, code and data are in the project repository.`
   ].map(t => `<li>${t}</li>`).join("");
 }
