@@ -7,7 +7,8 @@ For each root package (latest default version):
   4. known vulnerabilities of every package version (OSV)
 
 Every HTTP response is cached in data/cache, so a rerun is cheap and gives the
-same answer. Output goes to data/snapshot/.  Usage:  python3 collect.py
+same answer. Reads data/sample-<N>.json, writes data/snapshot-<N>/.
+Usage:  python3 collect.py 2000
 """
 import collections
 import concurrent.futures
@@ -15,6 +16,7 @@ import datetime
 import hashlib
 import json
 import os
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -25,7 +27,8 @@ SCORECARD = "https://api.scorecard.dev/projects/"
 OSV = "https://api.osv.dev/v1/querybatch"
 OSV_ECOSYSTEM = {"pypi": "PyPI", "npm": "npm", "cargo": "crates.io"}
 CACHE = "data/cache"
-OUT = "data/snapshot"
+TAG = sys.argv[1] if len(sys.argv) > 1 else "2000"
+OUT = f"data/snapshot-{TAG}"
 UA = {"User-Agent": "scorecard-dependency-risk-study"}
 MAX_LAG_DAYS = 180
 
@@ -173,7 +176,7 @@ def osv(keys):
 def main():
     os.makedirs(CACHE, exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
-    with open("data/sample.json") as f:
+    with open(f"data/sample-{TAG}.json") as f:
         sample = json.load(f)
     items = [(eco, rank, name) for eco, d in sample["ecosystems"].items()
              for rank, name in enumerate(d["packages"], 1)]

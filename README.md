@@ -22,7 +22,7 @@ first, to learn the tools and to see where the hard parts are.
 - `collect.py` gets the dependency graph, source repo, Scorecard result and OSV
   vulnerabilities for each one.
 - `analyze.py` prints the numbers for the three questions.
-- `data/sample.json` and `data/snapshot/` are the data from the last run.
+- `data/sample-N.json` and `data/snapshot-N/` are the data of a run with N packages per ecosystem.
 - `exploration/` has the first small scripts from when I was learning the tools.
 
 ## Run it
@@ -30,8 +30,8 @@ first, to learn the tools and to see where the hard parts are.
 Python 3.9 or newer, no packages to install.
 
 ```
-python3 sample.py 100
-python3 collect.py
+python3 sample.py 2000
+python3 collect.py 2000
 python3 analyze.py
 ```
 

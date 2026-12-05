@@ -1,11 +1,12 @@
 """Pick the packages to study: the most downloaded packages in each ecosystem.
 
-Writes data/sample.json. Usage:  python3 sample.py 100
+Writes data/sample-<N>.json. Usage:  python3 sample.py 2000
 """
 import datetime
 import json
 import re
 import sys
+import time
 import urllib.request
 
 UA = {"User-Agent": "scorecard-dependency-risk-study"}
@@ -36,6 +37,7 @@ def cargo(n):
     while len(names) < n:
         names += [c["id"] for c in json.loads(fetch(url + str(page)))["crates"]]
         page += 1
+        time.sleep(1)   # crates.io asks for at most one request per second
     return url, "live", names[:n]
 
 
@@ -46,7 +48,7 @@ def main():
         source, source_version, names = fn(n)
         out["ecosystems"][eco] = {"source": source, "source_version": source_version, "packages": names}
         print(eco, len(names), names[:5])
-    with open("data/sample.json", "w") as f:
+    with open(f"data/sample-{n}.json", "w") as f:
         json.dump(out, f, indent=1)
 
 

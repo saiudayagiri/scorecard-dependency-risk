@@ -9,16 +9,19 @@ Definitions (fixed in LOG.md entries 4 and 7, before looking at results):
 Every percentage comes with a 95% Wilson interval.
 
 Usage:  python3 analyze.py [MIN_DEPS] [one-per-repo] [fresh-only]
+The snapshot is data/snapshot-2000 unless SNAPSHOT=<N> is set.
 """
 import collections
 import datetime
 import json
 import math
+import os
 import random
 import statistics
 import sys
 
 WELL, LOW = 7.0, 5.0
+SNAPSHOT = "data/snapshot-" + os.environ.get("SNAPSHOT", "2000")
 MIN_DEPS = int(sys.argv[1]) if len(sys.argv) > 1 else 5
 # "one-per-repo": keep only the most downloaded root of each repository, because
 # packages from one repository share a score and are not independent.
@@ -27,7 +30,7 @@ ECOSYSTEMS = ("pypi", "npm", "cargo")
 
 
 def load(name):
-    with open(f"data/snapshot/{name}") as f:
+    with open(f"{SNAPSHOT}/{name}") as f:
         return [json.loads(line) for line in f]
 
 
@@ -241,7 +244,7 @@ def report(eco):
 
 
 if __name__ == "__main__":
-    with open("data/snapshot/meta.json") as f:
+    with open(f"{SNAPSHOT}/meta.json") as f:
         print("snapshot:", json.load(f))
     print("minimum external dependencies per analysed root:", MIN_DEPS,
           "| one root per repository" if ONE_PER_REPO else "")
