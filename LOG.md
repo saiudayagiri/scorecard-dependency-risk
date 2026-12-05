@@ -250,3 +250,29 @@ These numbers are too small to be a result. What the pilot really showed:
 3. Recompute scores without the Vulnerabilities check and see if results move.
 4. Add uncertainty (confidence intervals) before stating any percentage.
 5. Load the snapshot into GUAC and check that it gives the same counts.
+
+---
+
+## 7. Decisions for the bigger run (6 Dec 2026)
+
+The pilot showed the sample was wrong (entry 6). These are the changes, written
+down before I run anything.
+
+| Decision | Pilot | Now | Why |
+|---|---|---|---|
+| Sample size | 100 per ecosystem | 2,000 most downloaded per ecosystem | Enough roots left after filtering |
+| Which roots are analysed | all | only roots with at least 5 external dependencies | A root with no dependencies cannot inherit anything. 5 is a round number I picked, I will also show 1 and 10 |
+| Well-scored, main definition | >= 7.0 | >= 7.0 (unchanged) | So pilot and full run can be compared |
+| Well-scored, second definition | none | top quarter of root scores inside the same ecosystem | Median scores differ a lot between ecosystems, a fixed line is unfair to npm |
+| Low-scoring, second definition | none | bottom quarter of all scored repos in that ecosystem | Same reason |
+| Uncertainty | none | 95% Wilson interval on every percentage | So small groups are visible as small |
+
+Everything else stays as in entry 4.
+
+What I expect, so I can be proven wrong: most well-scored roots with 5 or more
+dependencies will have at least one low-scoring dependency, in all three
+ecosystems, and the share will be highest in npm because trees are deepest there.
+
+Rust: I run it through deps.dev again first, to see how many of 2,000 resolve.
+If it is still around 60% I will report Rust separately and not mix it into the
+main numbers.
