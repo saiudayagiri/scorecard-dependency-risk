@@ -1,0 +1,31 @@
+#!/bin/sh
+# Run the resolver jobs on the cluster and bring the results back.
+# Usage:  cluster/run.sh 10000        (uses data/sample-10000.json)
+# Needs:  ssh access to the control node as "nst-rn1" with kubectl through sudo.
+set -e
+N=$1
+HOST=nst-rn1
+K="sudo -n k3s kubectl -n depstudy"
+cd "$(dirname "$0")/.."
+
+mkdir -p cluster/in
+python3 - "$N" <<'PY'
+import json, sys
+sample = json.load(open(f"data/sample-{sys.argv[1]}.json"))
+for eco, d in sample["ecosystems"].items():
+    with open(f"cluster/in/{eco}.txt", "w") as f:
+        f.writelines(f"{name} -\n" for name in d["packages"])
+PY
+
+ssh $HOST 'mkdir -p ~/depstudy/in'
+scp -q cluster/resolve.py cluster/jobs.yaml cluster/reader.yaml $HOST:depstudy/
+scp -q cluster/in/*.txt $HOST:depstudy/in/
+ssh $HOST "cd ~/depstudy && sudo -n k3s kubectl apply -f jobs.yaml --dry-run=client >/dev/null \
+  && sudo -n k3s kubectl create namespace depstudy --dry-run=client -o yaml | sudo -n k3s kubectl apply -f - \
+  && $K delete job --all --ignore-not-found \
+  && $K create configmap code --from-file=resolve.py --dry-run=client -o yaml | $K apply -f - \
+  && $K create configmap inputs --from-file=in/ --dry-run=client -o yaml | $K apply -f - \
+  && $K apply -f reader.yaml && $K wait --for=condition=Ready pod/reader --timeout=180s \
+  && $K exec reader -- rm -rf /out/pypi /out/npm /out/cargo \
+  && $K apply -f jobs.yaml"
+echo "started. watch with:  ssh $HOST '$K get jobs'"
