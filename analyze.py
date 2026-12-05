@@ -8,9 +8,10 @@ Definitions (fixed in LOG.md entries 4 and 7, before looking at results):
   failing check      check score 0-3 (-1 means "could not tell" and is left out)
 Every percentage comes with a 95% Wilson interval.
 
-Usage:  python3 analyze.py [MIN_DEPS]
+Usage:  python3 analyze.py [MIN_DEPS] [one-per-repo] [fresh-only]
 """
 import collections
+import datetime
 import json
 import math
 import random
@@ -19,6 +20,9 @@ import sys
 
 WELL, LOW = 7.0, 5.0
 MIN_DEPS = int(sys.argv[1]) if len(sys.argv) > 1 else 5
+# "one-per-repo": keep only the most downloaded root of each repository, because
+# packages from one repository share a score and are not independent.
+ONE_PER_REPO = "one-per-repo" in sys.argv
 ECOSYSTEMS = ("pypi", "npm", "cargo")
 
 
@@ -82,6 +86,14 @@ def spearman_ci(xs, ys, rounds=2000):
 roots = load("roots.jsonl")
 pkg = {(p["eco"], p["name"], p["version"]): p for p in load("packages.jsonl")}
 card = {r["repo"]: r for r in load("repos.jsonl")}
+# "fresh-only": treat a Scorecard result older than 90 days as missing.
+if "fresh-only" in sys.argv:
+    newest = max(r["date"][:10] for r in card.values() if r["date"])
+    y, m, d = map(int, newest.split("-"))
+    cutoff = (datetime.date(y, m, d) - datetime.timedelta(days=90)).isoformat()
+    for r in card.values():
+        if r["date"] and r["date"][:10] < cutoff:
+            r["score"], r["checks"] = None, {}
 
 
 def score(repo):
@@ -91,7 +103,7 @@ def score(repo):
 def build(eco):
     """One row per resolved root: (root, root score, [(dep, package, dep score)])."""
     rows = []
-    for r in roots:
+    for r in sorted(roots, key=lambda r: r["rank"]):
         if r["eco"] != eco or r["error"]:
             continue
         root_repo = pkg[(eco, r["name"], r["version"])]["repo"]
@@ -114,6 +126,17 @@ def report(eco):
     rows = build(eco)
     scored = [x for x in rows if x[1] is not None]
     analysed = [x for x in scored if len(x[2]) >= MIN_DEPS]
+    if ONE_PER_REPO:
+        # rows are in download order, so this keeps the most downloaded
+        # qualifying root of each repository
+        taken, kept = set(), []
+        for x in analysed:
+            repo = pkg[(eco, x[0]["name"], x[0]["version"])]["repo"]
+            if repo not in taken:
+                taken.add(repo)
+                kept.append(x)
+        print(f"  one root per repository: {len(analysed)} roots -> {len(kept)}")
+        analysed = kept
 
     print(f"\n===== {eco} =====")
     print("coverage")
@@ -220,6 +243,7 @@ def report(eco):
 if __name__ == "__main__":
     with open("data/snapshot/meta.json") as f:
         print("snapshot:", json.load(f))
-    print("minimum external dependencies per analysed root:", MIN_DEPS)
+    print("minimum external dependencies per analysed root:", MIN_DEPS,
+          "| one root per repository" if ONE_PER_REPO else "")
     for eco in ECOSYSTEMS:
         report(eco)
