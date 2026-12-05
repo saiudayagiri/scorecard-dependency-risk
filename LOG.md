@@ -128,3 +128,52 @@ result afterwards.
 
 Not decided yet: whether to drop the Vulnerabilities check from the score
 (entry 2), and how to treat dev dependencies (entry 3).
+
+---
+
+## 5. Pilot collection, and what broke (6 Dec 2026)
+
+**What I ran**
+
+```
+python3 sample.py 100
+python3 collect.py
+```
+
+**What I got, first try**
+
+Only 199 of 300 packages resolved. deps.dev returned 404 for the dependency
+graph of the newest release of 101 packages. boto3, packaging, certifi and idna
+were all in that list.
+
+**What I changed**
+
+1. If the newest release has no graph, use the newest older release that has
+   one. This got 290 of 300. But then I checked how old those releases were:
+   one was 3,035 days older than the latest (futures-util 0.2.1 instead of
+   0.3.34). That is not the current package any more.
+2. So I limited the fallback to releases at most 180 days older than the latest.
+
+**What I got, final**
+
+| | PyPI | npm | crates.io |
+|---|---|---|---|
+| Resolved | 99 / 100 | 95 / 100 | 63 / 100 |
+
+Totals: 598 package versions, 589 with a source repo, 411 repos, 339 with a
+Scorecard result, 14 package versions with a known vulnerability.
+
+**What I think so far**
+
+- deps.dev is behind the registries. A study that says "latest version" is
+  really studying "latest version deps.dev has resolved". I record both versions
+  for every package.
+- crates.io through deps.dev is not reliable right now. 37 of the 100 most
+  downloaded crates have no graph, and deps.dev's own error for most of them is
+  "no candidates found" for a dependency (for example `bytes/^1` for tokio,
+  hyper and http). The missing ones are not random: it is the async and web
+  stack. So the crates.io numbers below are biased and I do not trust them yet.
+  Next step for Rust is to resolve dependencies from crates.io directly.
+- Some of the failing requirements are dev dependencies (trybuild). So deps.dev
+  seems to include dev dependencies for Rust. I need to check if that is true
+  for the graphs that did resolve.
