@@ -5,7 +5,7 @@ Input:  /in/<eco>.txt   one "name version" per line; version "-" means the newes
 Output: /out/<eco>/resolved.jsonl   one JSON line per root
         /out/<eco>/locks/<n>/       the lockfile each resolution produced (for Syft)
 
-  pip    pip install --dry-run --only-binary=:all: --report   (no install, no sdist build)
+  pip    uv pip compile --no-build                             (metadata only, no sdist build)
   npm    npm install --package-lock-only --ignore-scripts     (lockfile only, no scripts)
   cargo  cargo generate-lockfile + cargo metadata             (no build scripts run)
 
@@ -14,34 +14,63 @@ Usage:  python3 resolve.py pypi|npm|cargo [workers]
 import concurrent.futures
 import json
 import os
+import queue
 import subprocess
 import sys
 
 ECO = sys.argv[1]
 WORKERS = int(sys.argv[2]) if len(sys.argv) > 2 else 16
 OUT = f"/out/{ECO}"
-TIMEOUT = 600
+TIMEOUT = 300
 
 
-def run(cmd, cwd):
-    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=TIMEOUT)
-    return p.returncode, p.stdout, p.stderr
+SLOTS = queue.Queue()
+
+
+def run(cmd, cwd, stdin=None):
+    env = dict(os.environ)
+    slot = None
+    if cmd[0] == "cargo":
+        # cargo takes one lock on its cache, so parallel runs would wait for
+        # each other. Give every worker its own cache directory.
+        slot = SLOTS.get()
+        env["CARGO_HOME"] = f"/tmp/cargo-home-{slot}"
+    try:
+        p = subprocess.Popen(cmd, cwd=cwd, env=env, text=True, stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            out, err = p.communicate(stdin, timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            # Do not wait for it to die: on this cluster a kill does not always
+            # get through, and waiting would block everything behind it.
+            try:
+                p.kill()
+            except OSError:
+                pass
+            raise
+    finally:
+        if slot is not None:
+            SLOTS.put(slot)
+    return p.returncode, out, err
 
 
 def pypi(name, version, d):
-    code, _, err = run([sys.executable, "-m", "pip", "install", "--dry-run", "--ignore-installed",
-                        "--only-binary=:all:", "--no-input", "--disable-pip-version-check",
-                        "--quiet", "--report", "report.json",
-                        name if version == "-" else f"{name}=={version}"], d)
+    # uv resolves from package metadata only. pip's --dry-run --report downloads
+    # every wheel first (gigabytes for torch), so it was dropped (LOG.md entry 12).
+    spec = name if version == "-" else f"{name}=={version}"
+    code, _, err = run(["uv", "pip", "compile", "-", "--no-build", "--no-header", "--no-annotate",
+                        "--python-version", "3.12", "--quiet", "-o", "requirements.txt"], d, spec + "\n")
     if code != 0:
-        return None, err.strip().splitlines()[-1][:300] if err.strip() else "pip failed"
-    with open(os.path.join(d, "report.json")) as f:
-        items = json.load(f)["install"]
-    pkgs = sorted((i["metadata"]["name"], i["metadata"]["version"]) for i in items)
-    with open(os.path.join(d, "requirements.txt"), "w") as f:
-        f.writelines(f"{n}=={v}\n" for n, v in pkgs)
-    os.remove(os.path.join(d, "report.json"))
-    return pkgs, None
+        lines = [l for l in err.strip().splitlines() if l.strip()]
+        return None, " ".join(lines)[:300] if lines else "uv failed"
+    pkgs = []
+    with open(os.path.join(d, "requirements.txt")) as f:
+        for line in f:
+            line = line.split("#")[0].split(";")[0].strip()
+            if "==" in line:
+                n, v = line.split("==", 1)
+                pkgs.append((n.split("[")[0].strip(), v.strip()))
+    return sorted(set(pkgs)), None
 
 
 def npm(name, version, d):
@@ -119,19 +148,25 @@ def one(item):
 
 
 def main():
+    for i in range(WORKERS):
+        SLOTS.put(i)
     os.makedirs(os.path.join(OUT, "locks"), exist_ok=True)
     with open(f"/in/{ECO}.txt") as f:
         items = [(i, *line.split()) for i, line in enumerate(f) if line.strip()]
     done = 0
-    with open(os.path.join(OUT, "resolved.jsonl"), "w") as out, \
-            concurrent.futures.ThreadPoolExecutor(WORKERS) as pool:
-        for row in pool.map(one, items):
-            out.write(json.dumps(row) + "\n")
+    pool = concurrent.futures.ThreadPoolExecutor(WORKERS)
+    futures = [pool.submit(one, item) for item in items]
+    with open(os.path.join(OUT, "resolved.jsonl"), "w") as out:
+        # written as each one finishes, so one slow package holds nothing up
+        for fut in concurrent.futures.as_completed(futures):
+            out.write(json.dumps(fut.result()) + "\n")
             out.flush()
             done += 1
             if done % 200 == 0:
                 print(f"{ECO}: {done}/{len(items)}", flush=True)
     print(f"{ECO}: finished {done}", flush=True)
+    sys.stdout.flush()
+    os._exit(0)     # do not wait for abandoned child processes
 
 
 if __name__ == "__main__":
