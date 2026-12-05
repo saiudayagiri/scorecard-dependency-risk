@@ -800,3 +800,47 @@ query like the above takes about 15 seconds.
   package. Depth questions ("how many steps away is the weak package") need
   GUAC or the lock files, so that is where it becomes useful.
 - Scorecard results and OSV are not in GUAC yet. Next.
+
+## 17. How deep are the low-scoring dependencies?
+
+The project description asks how deep to go in the dependency tree. So I
+wanted to know where the low-scoring dependencies actually sit. Did the
+maintainer pick them, or did they come along with something else?
+
+**What I ran**
+
+- `cluster/depth.py` reads the edges from each lock file and counts the steps
+  from the root to every dependency (1 = asked for directly).
+- `analyze_depth.py` joins that with the scores, for the same analysed roots as
+  before. Result in `results/10000pm/depth.txt`.
+- npm and crates.io only. For PyPI I had told uv not to write the "via"
+  comments, so the edges are not in the files. Fixed in `resolve.py`, PyPI
+  comes with the next run.
+
+**What I got**
+
+| | npm | crates.io |
+|---|---|---|
+| Dependency links that are direct | 15% | 20% |
+| Low-scoring links that are direct | 14% | 20% |
+| Share of links that are low-scoring at step 1 | 53% | 37% |
+| ... at step 3 | 61% | 41% |
+| ... at step 5 or more | 61% | 31% |
+| Roots with a low-scoring dependency where at least one is direct | 86% [84-87] | 78% [76-80] |
+| Roots where all of them are further down | 14% [13-16] | 22% [20-24] |
+| Same, well-scored roots only | 26% [19-35] | 22% [14-35] |
+
+**What I think so far**
+
+- I expected the weak packages to hide deep in the tree. They do not. A
+  dependency is about as likely to be low-scoring at step 1 as at step 5.
+- Still, 80 to 86% of the low-scoring links are not direct. The maintainer
+  never chose them, and looking at `package.json` or `Cargo.toml` will not show
+  them. That is simply because most of any tree is indirect.
+- For most projects the problem starts at the first step: 86% of npm roots
+  with a low-scoring dependency asked for at least one of them directly.
+- So for the design question "how deep": direct dependencies alone would find
+  most affected projects, but miss most of the weak links and miss 14 to 22%
+  of the affected projects completely. For well-scored npm projects that is
+  one in four.
+- 230 crates.io links had no depth (0.5%). Probably renamed crates. To check.
