@@ -12,6 +12,7 @@ import datetime
 import gzip
 import json
 import os
+import re
 import sys
 
 from collect import DEPS, get, osv, pmap, quote, scorecard
@@ -53,6 +54,25 @@ def go_repo(module):
             "google.golang.org/protobuf": "github.com/protocolbuffers/protobuf-go"}.get(module)
 
 
+def from_url(url):
+    """github.com/owner/repo out of a project URL, or None."""
+    if not url:
+        return None
+    m = re.search(r"(github\.com|gitlab\.com|bitbucket\.org)[:/]+([^/]+)/([^/#?]+)", url)
+    if not m:
+        return None
+    return f"{m.group(1)}/{m.group(2)}/{m.group(3).removesuffix('.git')}"
+
+
+def rubygems_repo(name):
+    """deps.dev often has no repo for a gem, but rubygems.org publishes
+    source_code_uri / homepage_uri. Added in LOG entry 22."""
+    d = get(f"https://rubygems.org/api/v1/gems/{quote(name)}.json")
+    if not d:
+        return None
+    return from_url(d.get("source_code_uri")) or from_url(d.get("homepage_uri"))
+
+
 def source_repo(key):
     """Repo of this exact version. deps.dev may not know a very new version yet,
     then take the repo of the newest version it does know."""
@@ -63,14 +83,22 @@ def source_repo(key):
         return found[0]
     pkg = get(base)
     if not pkg:
-        return go_repo(name) if eco == "go" else None
+        if eco == "go":
+            return go_repo(name)
+        if eco == "rubygems":
+            return rubygems_repo(name)
+        return None
     versions = sorted((v for v in pkg["versions"] if v.get("publishedAt")),
                       key=lambda v: v["publishedAt"], reverse=True)
     for v in versions[:3]:
         found = repos_in(get(f"{base}/versions/{quote(v['versionKey']['version'])}"))
         if found:
             return found[0]
-    return go_repo(name) if eco == "go" else None
+    if eco == "go":
+        return go_repo(name)
+    if eco == "rubygems":
+        return rubygems_repo(name)
+    return None
 
 
 def main():
