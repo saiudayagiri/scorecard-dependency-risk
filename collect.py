@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -58,8 +59,11 @@ def get(url):
             if attempt == 5:
                 raise
         time.sleep(2 ** attempt)
-    with open(path, "w") as f:
+    # write then rename, so a parallel reader never sees a half-written file
+    tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
+    with open(tmp, "w") as f:
         json.dump(data, f)
+    os.replace(tmp, path)
     return data
 
 
