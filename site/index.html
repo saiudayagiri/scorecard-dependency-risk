@@ -70,6 +70,10 @@
   .tablewrap { max-height: 420px; overflow: auto; border-top: 1px solid var(--line); margin-top: 8px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
   @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; }
+  @media (max-width: 720px) { .compare { grid-template-columns: 1fr; } }
+  .compare h3 { font-size: 14px; margin: 0 0 2px; font-weight: 600; }
+  .compare .cnote { color: var(--ink2); font-size: 12px; margin: 0 0 8px; }
   #tip { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: var(--surface);
     padding: 8px 10px; border-radius: 8px; font-size: 13px; line-height: 1.4; max-width: 300px; display: none; }
   .note { color: var(--ink2); font-size: 13px; }
@@ -86,6 +90,12 @@
         Pick a package to see what sits underneath it, or scroll for what the whole sample shows.</p>
     </div>
     <div class="seg" id="eco" role="group" aria-label="Ecosystem"></div>
+  </div>
+
+  <div class="card">
+    <h2>All ecosystems compared</h2>
+    <p class="sub">The same four measures across every ecosystem at once. This is the cross-ecosystem picture; pick one below to dig in.</p>
+    <div class="compare" id="compare"></div>
   </div>
 
   <div class="tiles" id="tiles"></div>
@@ -137,10 +147,13 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const NAMES = { pypi: "PyPI", npm: "npm", cargo: "crates.io" };
+const NAMES = { pypi: "PyPI", npm: "npm", cargo: "crates.io", rubygems: "RubyGems", go: "Go" };
 const PICKS = { pypi: ["flask", "requests", "django", "fastapi", "pandas", "jupyterlab"],
                 npm: ["express", "webpack", "eslint", "next", "jest", "axios"],
-                cargo: ["tokio", "serde", "clap", "reqwest", "hyper", "rand"] };
+                cargo: ["tokio", "serde", "clap", "reqwest", "hyper", "rand"],
+                rubygems: ["rails", "rack", "sinatra", "faraday", "nokogiri", "sidekiq"],
+                go: ["github.com/gin-gonic/gin", "github.com/stretchr/testify", "github.com/spf13/cobra",
+                     "golang.org/x/sync", "github.com/prometheus/client_golang", "google.golang.org/grpc"] };
 let DATA, eco, E, byName, sortKey = "score", sortDir = 1, current = null;
 
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -337,6 +350,41 @@ function checks() {
     c => `${pct(c[1] / c[2])} · ${c[1].toLocaleString()} of ${c[2].toLocaleString()} repositories`);
 }
 
+function compare() {
+  const ecos = Object.keys(DATA.eco);
+  // one small horizontal bar chart per measure, five ecosystems on each
+  const metrics = [
+    {title: `Projects with a dependency below ${DATA.low}`, note: "almost universal everywhere",
+     val: v => v.low_any.k / v.low_any.n, max: 1, fmt: pct},
+    {title: "A project's score vs its dependencies' scores", note: "rank correlation, 0 = no link, 1 = perfect",
+     val: v => v.spearman.r, max: 1, fmt: x => x.toFixed(2), lo: v => v.spearman.lo, hi: v => v.spearman.hi},
+    {title: "Reached by the 10 most shared weak packages", note: "how concentrated the weak points are",
+     val: v => v.top10_reach.k / v.top10_reach.n, max: 1, fmt: pct},
+    {title: "Projects with a published Scorecard result", note: "how measurable the ecosystem is",
+     val: v => v.scored_roots / v.resolved, max: 1, fmt: pct},
+  ];
+  const W = 460, rowH = 30, L = 104, R = 54;
+  $("compare").innerHTML = metrics.map(m => {
+    const H = ecos.length * rowH + 6;
+    let g = `<line x1="${L}" x2="${L}" y1="0" y2="${H}" stroke="${css("--axis")}"/>`;
+    // a zero line for the correlation chart, which can go slightly negative
+    const span = L + (W - L - R);
+    ecos.forEach((e, i) => {
+      const v = DATA.eco[e], x = m.val(v), yy = i * rowH + 6;
+      const w = Math.max(1, (W - L - R) * Math.max(0, x) / m.max);
+      g += `<text x="${L - 8}" y="${yy + 13}" text-anchor="end" class="title">${NAMES[e] || e}</text>`;
+      g += `<path d="M${L} ${yy} h${w - (w > 4 ? 4 : 0)} a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-${w - (w > 4 ? 4 : 0)} z" fill="${css("--series")}"/>`;
+      if (m.lo) {
+        const a = L + (W - L - R) * Math.max(0, m.lo(v)) / m.max, b = L + (W - L - R) * m.hi(v) / m.max;
+        g += `<line x1="${a}" x2="${b}" y1="${yy + 8}" y2="${yy + 8}" stroke="${css("--ink2")}" stroke-width="1.5"/>`;
+      }
+      g += `<text x="${L + w + 6}" y="${yy + 13}">${m.fmt(x)}</text>`;
+    });
+    return `<div><h3>${m.title}</h3><p class="cnote">${m.note}</p>` +
+      `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${m.title} across ecosystems">${g}</svg></div>`;
+  }).join("");
+}
+
 function method() {
   const s = DATA.snapshot;
   $("method").innerHTML = [
@@ -384,8 +432,9 @@ fetch("data.json").then(r => r.json()).then(d => {
   DATA = d;
   $("eco").innerHTML = Object.keys(d.eco).map(e => `<button data-eco="${e}" aria-pressed="false">${NAMES[e] || e}</button>`).join("");
   $("eco").addEventListener("click", ev => { if (ev.target.dataset.eco) setEco(ev.target.dataset.eco); });
+  compare();
   setEco(Object.keys(d.eco)[0]);
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => setEco(eco));
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { compare(); setEco(eco); });
 });
 </script>
 </body>
