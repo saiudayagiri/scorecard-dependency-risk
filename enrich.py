@@ -28,6 +28,31 @@ def repos_in(data):
             if p.get("relationType") == "SOURCE_REPO"]
 
 
+def go_repo(module):
+    """Guess a Go module's repository from its path, for the common hosts.
+    deps.dev often has no source repo for golang.org/x and k8s.io modules, and
+    those are among the most depended-on, so leaving them unresolved would throw
+    the Go numbers off. Only well-known hosts; anything else returns None.
+    Verified against api.scorecard.dev in LOG entry 21."""
+    parts = module.split("/")
+    host = parts[0]
+    if host in ("github.com", "gitlab.com", "bitbucket.org") and len(parts) >= 3:
+        return "/".join(parts[:3])
+    if host == "golang.org" and len(parts) >= 3 and parts[1] == "x":
+        return f"github.com/golang/{parts[2]}"
+    if host == "k8s.io" and len(parts) >= 2:
+        return f"github.com/kubernetes/{parts[1]}"
+    if host == "sigs.k8s.io" and len(parts) >= 2:
+        return f"github.com/kubernetes-sigs/{parts[1]}"
+    if host == "gopkg.in" and len(parts) == 2:              # gopkg.in/yaml.v3 -> go-yaml/yaml
+        name = parts[1].rsplit(".", 1)[0]
+        return f"github.com/go-{name}/{name}"
+    if host == "gopkg.in" and len(parts) == 3:              # gopkg.in/user/pkg.v2 -> user/pkg
+        return f"github.com/{parts[1]}/{parts[2].rsplit('.', 1)[0]}"
+    return {"google.golang.org/grpc": "github.com/grpc/grpc-go",
+            "google.golang.org/protobuf": "github.com/protocolbuffers/protobuf-go"}.get(module)
+
+
 def source_repo(key):
     """Repo of this exact version. deps.dev may not know a very new version yet,
     then take the repo of the newest version it does know."""
@@ -38,14 +63,14 @@ def source_repo(key):
         return found[0]
     pkg = get(base)
     if not pkg:
-        return None
+        return go_repo(name) if eco == "go" else None
     versions = sorted((v for v in pkg["versions"] if v.get("publishedAt")),
                       key=lambda v: v["publishedAt"], reverse=True)
     for v in versions[:3]:
         found = repos_in(get(f"{base}/versions/{quote(v['versionKey']['version'])}"))
         if found:
             return found[0]
-    return None
+    return go_repo(name) if eco == "go" else None
 
 
 def main():
