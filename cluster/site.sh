@@ -5,12 +5,13 @@ set -e
 HOST=nst-rn1
 K="sudo -n k3s kubectl -n depstudy"
 
-gzip -9 -k -f site/data.json           # data.json.gz, the browser decompresses it
-ssh $HOST 'mkdir -p ~/depstudy/site'
-scp -q site/index.html site/data.json.gz $HOST:~/depstudy/site/
+python3 site/split.py                  # site/out/index.json + site/out/eco-<name>.json.gz
+ssh $HOST 'mkdir -p ~/depstudy/site/out'
+scp -q site/index.html $HOST:~/depstudy/site/
+scp -q site/out/* $HOST:~/depstudy/site/out/
 scp -q cluster/site.yaml $HOST:~/depstudy/
-ssh $HOST "$K exec reader -- mkdir -p /out/site &&
+ssh $HOST "$K exec reader -- mkdir -p /out/site/out &&
   $K cp ~/depstudy/site/index.html reader:/out/site/index.html &&
-  $K cp ~/depstudy/site/data.json.gz reader:/out/site/data.json.gz &&
+  for f in ~/depstudy/site/out/*; do $K cp \"\$f\" reader:/out/site/out/\$(basename \"\$f\"); done &&
   $K apply -f ~/depstudy/site.yaml &&
   $K rollout status deploy/site --timeout=120s"

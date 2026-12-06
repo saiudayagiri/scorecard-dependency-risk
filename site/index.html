@@ -111,7 +111,7 @@
     <div class="compare" id="compare"></div>
   </div>
 
-  <p class="sub" id="status">Loading the data… (about 12 MB, give it a moment on a slow connection)</p>
+  <p class="sub" id="status">Loading…</p>
   <div class="tiles" id="tiles"></div>
 
   <div class="card">
@@ -209,10 +209,14 @@ function failing(p) {
   return out;
 }
 
-function setEco(name) {
-  eco = name; E = DATA.eco[name];
-  byName = new Map(E.roots.map(r => [E.packages[r[0]][0].toLowerCase(), r]));
+async function setEco(name) {
   [...$("eco").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.eco === name));
+  if (!ecoCache[name]) { $("status").style.display = ""; $("status").textContent = `Loading ${NAMES[name] || name}…`; }
+  try { E = await loadEco(name); }
+  catch (err) { $("status").style.display = ""; $("status").textContent = `Could not load ${NAMES[name] || name}: ${err.message}. Click the ecosystem again to retry.`; return; }
+  eco = name;
+  $("status").style.display = "none";
+  byName = new Map(E.roots.map(r => [E.packages[r[0]][0].toLowerCase(), r]));
   bandOn = {}; bandsOf().forEach(b => bandOn[b] = true);
   bandbar(); tiles(); scatter(); grad(); weak(); lift(); checks(); method();
   $("lookupnote").textContent = `${E.resolved.toLocaleString()} of the ${E.sampled.toLocaleString()} most downloaded ${NAMES[name]} packages are in here. Dependencies in the same repository as the package are left out.`;
@@ -429,7 +433,7 @@ function checks() {
 }
 
 function compare() {
-  const ecos = Object.keys(DATA.eco);
+  const ecos = DATA.ecos;
   // one small horizontal bar chart per measure, five ecosystems on each
   const metrics = [
     {title: `Projects with a dependency below ${DATA.low}`, note: "almost universal everywhere",
@@ -448,7 +452,7 @@ function compare() {
     // a zero line for the correlation chart, which can go slightly negative
     const span = L + (W - L - R);
     ecos.forEach((e, i) => {
-      const v = DATA.eco[e], x = m.val(v), yy = i * rowH + 6;
+      const v = DATA.summary[e], x = m.val(v), yy = i * rowH + 6;
       const w = Math.max(1, (W - L - R) * Math.max(0, x) / m.max);
       g += `<text x="${L - 8}" y="${yy + 13}" text-anchor="end" class="title">${NAMES[e] || e}</text>`;
       g += `<path d="M${L} ${yy} h${w - (w > 4 ? 4 : 0)} a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-${w - (w > 4 ? 4 : 0)} z" fill="${css("--series")}"/>`;
@@ -506,28 +510,42 @@ sugg.addEventListener("mousedown", ev => { const n = ev.target.closest("[data-n]
 document.addEventListener("click", ev => { if (!ev.target.closest(".search")) sugg.style.display = "none"; });
 $("picks").addEventListener("click", ev => { if (ev.target.dataset.n) show(ev.target.dataset.n); });
 
-// data.json is big; it is served gzipped (data.json.gz) so it survives a slow
-// tunnel, and decompressed in the browser. Fall back to the plain file.
-async function loadData() {
-  if ("DecompressionStream" in window) {
-    const r = await fetch("data.json.gz");
-    if (r.ok) return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json();
+// The data is split per ecosystem so no single download is large enough for the
+// tunnel to truncate: a tiny index.json (meta + a summary for the comparison),
+// then one gzipped file per ecosystem, decompressed in the browser on demand.
+async function getGz(path) {
+  // the tunnel sometimes truncates a response mid-stream; retry a few times,
+  // because a fresh request usually completes.
+  let last;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      const r = await fetch(path, { cache: "reload" });
+      if (!r.ok) throw new Error("server returned " + r.status);
+      if ("DecompressionStream" in window)
+        return await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json();
+      return await r.json();   // a server that sent Content-Encoding: gzip already decompressed it
+    } catch (e) {
+      last = e;
+      await new Promise(res => setTimeout(res, 800 * (attempt + 1)));
+    }
   }
-  const r = await fetch("data.json");
-  if (!r.ok) throw new Error("server returned " + r.status);
-  return r.json();
+  throw new Error((last && last.message || last) + " (after retries) for " + path);
 }
-loadData().then(d => {
+const ecoCache = {};
+async function loadEco(name) {
+  if (!ecoCache[name]) ecoCache[name] = await getGz(`out/eco-${name}.json.gz`);
+  return ecoCache[name];
+}
+fetch("out/index.json").then(r => { if (!r.ok) throw new Error("server returned " + r.status); return r.json(); }).then(d => {
   DATA = d;
   $("status").style.display = "none";
-  $("eco").innerHTML = Object.keys(d.eco).map(e => `<button data-eco="${e}" aria-pressed="false">${NAMES[e] || e}</button>`).join("");
+  $("eco").innerHTML = d.ecos.map(e => `<button data-eco="${e}" aria-pressed="false">${NAMES[e] || e}</button>`).join("");
   $("eco").addEventListener("click", ev => { if (ev.target.dataset.eco) setEco(ev.target.dataset.eco); });
   compare();
-  setEco(Object.keys(d.eco)[0]);
+  setEco(d.ecos[0]);
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { compare(); setEco(eco); });
 }).catch(err => {
-  $("status").innerHTML = `Could not load the data: ${esc(err.message)}. ` +
-    `<a href="data.json">Open data.json directly</a> or reload the page (⌘⇧R / Ctrl-Shift-R to bypass the cache).`;
+  $("status").innerHTML = `Could not load the data: ${esc(err.message)}. Reload the page (⌘⇧R / Ctrl-Shift-R to bypass the cache).`;
 });
 </script>
 </body>
