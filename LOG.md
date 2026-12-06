@@ -967,3 +967,51 @@ this is PyPI and npm.)
   is not simply more data: it is more data about less-scored projects.
 - This is a good place to stop adding PyPI and npm packages. The list itself
   ends near here, and the numbers have stopped changing.
+
+## 21. Finding repositories for Go and RubyGems
+
+Adding Go and RubyGems, I found deps.dev often gives no source repository for
+their packages, which would make both ecosystems look unscored. deps.dev links
+a package to a repo through one metadata field, and these two ecosystems fill
+it in less often than npm or crates.io.
+
+**What I ran**
+
+- Checked, on a sample of 120 RubyGems packages deps.dev had no repo for: how
+  many declare a repository somewhere.
+- Added a fallback for each ecosystem in `enrich.py`, used only when deps.dev
+  has nothing:
+  - Go: derive the repo from the module path for the common hosts
+    (github.com/*, golang.org/x/* -> github.com/golang/*, k8s.io/* ->
+    github.com/kubernetes/*, gopkg.in, grpc, protobuf).
+  - RubyGems: read `source_code_uri` or `homepage_uri` from the rubygems.org
+    API.
+- Along the way `collect.get` got two fixes a bulk crawl needs: the cache is
+  now written then renamed, so 24 parallel workers can't read a half-written
+  file; and a client error (400/403/404/410/422) is treated as "no document"
+  instead of killing the whole run (rubygems.org returns 400 for some odd gem
+  names).
+
+**What I got**
+
+- Of 120 gems deps.dev had no repo for: 0 set `source_code_uri`, but 106 (88%)
+  put a GitHub/GitLab/Bitbucket link in `homepage_uri`. The repos exist; they
+  are in a field deps.dev does not read. `source_code_uri` was added to
+  RubyGems late and is not enforced, so older gems only have the homepage.
+- RubyGems repository identification went from 34% to **92%** of resolved gems
+  (9,055 of 9,796).
+- But Scorecard coverage only rose from 28% to 36%: of the gem repos now found,
+  api.scorecard.dev has scored just 38%. 5,148 identified gem repos have no
+  published score.
+
+**What I think so far**
+
+- Two different gaps were hiding behind one symptom. The first (no repo) is a
+  metadata-convention gap in Ruby, and reading the homepage closes it. The
+  second (no Scorecard for the repo) is scorecard.dev's weekly cron not covering
+  small repos, and only running Scorecard myself would close it.
+- This is a real cross-ecosystem finding, not just plumbing: how well you can
+  even measure inherited risk depends on the ecosystem's metadata habits.
+  npm is easiest (standard `repository` field), RubyGems hardest.
+- For the write-up, RubyGems numbers come with the caveat that a third of its
+  found repos are still unscored, so its low-dependency shares are lower bounds.
