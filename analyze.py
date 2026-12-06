@@ -27,7 +27,7 @@ MIN_DEPS = int(sys.argv[1]) if len(sys.argv) > 1 else 5
 # "one-per-repo": keep only the most downloaded root of each repository, because
 # packages from one repository share a score and are not independent.
 ONE_PER_REPO = "one-per-repo" in sys.argv
-ECOSYSTEMS = ("pypi", "npm", "cargo")
+ECO_ORDER = ("pypi", "npm", "cargo", "rubygems", "go")
 
 
 def load(name):
@@ -90,6 +90,9 @@ def spearman_ci(xs, ys, rounds=2000):
 
 
 roots = load("roots.jsonl")
+# whichever of the known ecosystems this snapshot actually contains, in a fixed order
+present = {r["eco"] for r in roots}
+ECOSYSTEMS = tuple(e for e in ECO_ORDER if e in present)
 pkg = {(p["eco"], p["name"], p["version"]): p for p in load("packages.jsonl")}
 card = {r["repo"]: r for r in load("repos.jsonl")}
 # "fresh-only": treat a Scorecard result older than 90 days as missing.
