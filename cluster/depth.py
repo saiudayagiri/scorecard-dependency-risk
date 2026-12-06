@@ -80,8 +80,43 @@ def pypi(d, root):
     return bfs(edges, norm(root))
 
 
+def rubygems(d, root):
+    # Gemfile.lock GEM/specs: a 4-space line is "name (version)", the 6-space
+    # lines under it are that gem's direct dependencies. BFS from the root gem.
+    edges, current = {}, None
+    with open(os.path.join(d, "Gemfile.lock")) as f:
+        inspecs = False
+        for line in f.read().splitlines():
+            if line.strip() == "specs:":
+                inspecs = True
+            elif inspecs and line[:1] not in (" ", "") and line.strip():
+                inspecs = False
+            elif inspecs and line.startswith("    ") and not line.startswith("     "):
+                current = line.strip().split(" ")[0]
+                edges.setdefault(current, [])
+            elif inspecs and line.startswith("      ") and current:
+                edges[current].append(line.strip().split(" ")[0])
+    return bfs(edges, root)
+
+
+def go(d, root):
+    # go.mod marks direct requires and indirect ones (// indirect). That is the
+    # direct/indirect split, not the full graph (go mod graph was not saved),
+    # so indirect is recorded as depth 2 (a floor): "not chosen directly".
+    out = {}
+    with open(os.path.join(d, "go.mod")) as f:
+        text = f.read()
+    import re as _re
+    for m in _re.finditer(r"^\s*(?:require\s+)?([^\s()/][^\s]*/[^\s]+)\s+v\S+(\s*//\s*indirect)?\s*$",
+                          text, _re.M):
+        name = m.group(1)
+        if name != "study-root":
+            out[name] = 2 if m.group(2) else 1
+    return out
+
+
 def main():
-    read = {"npm": npm, "cargo": cargo, "pypi": pypi}[ECO]
+    read = {"npm": npm, "cargo": cargo, "pypi": pypi, "rubygems": rubygems, "go": go}[ECO]
     done = failed = 0
     with open(os.path.join(DIR, "resolved.jsonl")) as f, open(os.path.join(DIR, "depth.jsonl"), "w") as out:
         for row in map(json.loads, f):
