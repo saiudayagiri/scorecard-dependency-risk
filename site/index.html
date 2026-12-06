@@ -111,6 +111,7 @@
     <div class="compare" id="compare"></div>
   </div>
 
+  <p class="sub" id="status">Loading the data… (about 12 MB, give it a moment on a slow connection)</p>
   <div class="tiles" id="tiles"></div>
 
   <div class="card">
@@ -505,13 +506,28 @@ sugg.addEventListener("mousedown", ev => { const n = ev.target.closest("[data-n]
 document.addEventListener("click", ev => { if (!ev.target.closest(".search")) sugg.style.display = "none"; });
 $("picks").addEventListener("click", ev => { if (ev.target.dataset.n) show(ev.target.dataset.n); });
 
-fetch("data.json").then(r => r.json()).then(d => {
+// data.json is big; it is served gzipped (data.json.gz) so it survives a slow
+// tunnel, and decompressed in the browser. Fall back to the plain file.
+async function loadData() {
+  if ("DecompressionStream" in window) {
+    const r = await fetch("data.json.gz");
+    if (r.ok) return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json();
+  }
+  const r = await fetch("data.json");
+  if (!r.ok) throw new Error("server returned " + r.status);
+  return r.json();
+}
+loadData().then(d => {
   DATA = d;
+  $("status").style.display = "none";
   $("eco").innerHTML = Object.keys(d.eco).map(e => `<button data-eco="${e}" aria-pressed="false">${NAMES[e] || e}</button>`).join("");
   $("eco").addEventListener("click", ev => { if (ev.target.dataset.eco) setEco(ev.target.dataset.eco); });
   compare();
   setEco(Object.keys(d.eco)[0]);
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { compare(); setEco(eco); });
+}).catch(err => {
+  $("status").innerHTML = `Could not load the data: ${esc(err.message)}. ` +
+    `<a href="data.json">Open data.json directly</a> or reload the page (⌘⇧R / Ctrl-Shift-R to bypass the cache).`;
 });
 </script>
 </body>
