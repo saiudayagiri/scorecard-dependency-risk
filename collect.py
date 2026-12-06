@@ -50,7 +50,9 @@ def get(url):
                 data = json.load(r)
             break
         except urllib.error.HTTPError as e:
-            if e.code == 404:
+            # client errors won't change on retry; treat as "no such document"
+            # (e.g. rubygems.org returns 400 for some odd gem names)
+            if e.code in (400, 403, 404, 410, 422):
                 data = None
                 break
             if attempt == 5:
