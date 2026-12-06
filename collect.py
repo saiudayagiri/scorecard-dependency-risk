@@ -16,6 +16,7 @@ import datetime
 import hashlib
 import json
 import os
+import socket
 import sys
 import threading
 import time
@@ -57,7 +58,9 @@ def get(url):
                 break
             if attempt == 5:
                 raise
-        except (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError):
+        except (urllib.error.URLError, TimeoutError, ConnectionError,
+                socket.timeout, OSError, json.JSONDecodeError):
+            # socket.timeout is not a TimeoutError on Python 3.9, so name it
             if attempt == 5:
                 raise
         time.sleep(2 ** attempt)
