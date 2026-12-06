@@ -41,6 +41,10 @@ def quote(s):
 
 def get(url):
     """GET a JSON document. Returns None for 404. Cached on disk."""
+    # some package names carry non-ASCII characters (e.g. a gem named with "§");
+    # percent-encode anything that is not a URL-structural character so the
+    # request can be ASCII-encoded, without disturbing an already-built URL.
+    url = urllib.parse.quote(url, safe=":/?&=%#+@,;~!$*()[]'")
     path = os.path.join(CACHE, hashlib.sha256(url.encode()).hexdigest() + ".json")
     if os.path.exists(path):
         with open(path) as f:
