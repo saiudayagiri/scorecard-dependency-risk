@@ -117,6 +117,12 @@
   </div>
 
   <div class="card">
+    <h2>One fix that would lift the most</h2>
+    <p class="sub" id="liftcap"></p>
+    <div id="lift"></div>
+  </div>
+
+  <div class="card">
     <h2>Which checks fail most often</h2>
     <p class="sub">Share of scored repositories where the check scores 0 to 3 out of 10. Checks nearly every repository fails cannot tell projects apart.</p>
     <div id="checks"></div>
@@ -165,7 +171,7 @@ function setEco(name) {
   eco = name; E = DATA.eco[name];
   byName = new Map(E.roots.map(r => [E.packages[r[0]][0].toLowerCase(), r]));
   [...$("eco").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.eco === name));
-  tiles(); scatter(); weak(); checks(); method();
+  tiles(); scatter(); weak(); lift(); checks(); method();
   $("lookupnote").textContent = `${E.resolved.toLocaleString()} of the ${E.sampled.toLocaleString()} most downloaded ${NAMES[name]} packages are in here. Dependencies in the same repository as the package are left out.`;
   $("picks").innerHTML = "Try: " + PICKS[name].filter(n => byName.has(n)).map(n => `<a data-n="${n}">${n}</a>`).join("");
   const first = PICKS[name].find(n => byName.has(n)) || E.packages[E.roots[0][0]][0].toLowerCase();
@@ -316,6 +322,14 @@ function weak() {
   hbars($("weak"), items, items[0][1], it => E.packages[it[0]][0], it => it[1],
     it => `${it[1]} projects · ${pct(it[1] / n)} of the ${n.toLocaleString()} analysed`, it => it[0]);
   $("weakcap").textContent = `Packages that score below ${DATA.low} or have a known vulnerability, ranked by how many of the ${n.toLocaleString()} analysed ${NAMES[eco]} projects depend on them. The top 10 together reach ${pct(E.top10_reach.k / E.top10_reach.n)}.`;
+}
+
+function lift() {
+  if (!E.lift || !E.lift.length) { $("lift").innerHTML = ""; $("liftcap").textContent = ""; return; }
+  const n = E.low_repos;
+  hbars($("lift"), E.lift, n, c => c[0], c => c[1],
+    c => `${c[1]} repositories · ${pct(c[1] / n)} of the ${n.toLocaleString()} low-scoring`);
+  $("liftcap").textContent = `Of the ${n.toLocaleString()} ${NAMES[eco]} dependency repositories scoring below ${DATA.low}, how many would reach ${DATA.low} if this one check went to 10 and nothing else changed. These projects mostly lack process, not safety.`;
 }
 
 function checks() {

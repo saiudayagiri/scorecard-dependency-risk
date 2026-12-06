@@ -85,6 +85,23 @@ for eco in ECOSYSTEMS:
         repos.add(A.pkg[(eco, r["name"], r["version"])]["repo"])
         repos.update(p["repo"] for _, p, _ in ext if p["repo"])
     scored_repos = [A.card[x] for x in repos if x and A.card[x]["score"] is not None]
+
+    # the low-scoring dependency repositories, and which single check at 10 lifts them to 5.0
+    low_repos = {p["repo"] for r, _, ext in analysed for _, p, s in ext
+                 if p["repo"] and s is not None and s < A.LOW}
+
+    def rebuilt(checks, change):
+        used = {k: v for k, v in checks.items() if v >= 0 and k in A.WEIGHT}
+        if change in used:
+            used[change] = 10
+        return sum(A.WEIGHT[k] * v for k, v in used.items()) / sum(A.WEIGHT[k] for k in used) if used else 0
+
+    lift = collections.Counter()
+    for repo in low_repos:
+        checks = A.card[repo]["checks"]
+        for c in A.WEIGHT:
+            if checks.get(c, -1) >= 0 and rebuilt(checks, c) >= A.LOW:
+                lift[c] += 1
     fails, seen = collections.Counter(), collections.Counter()
     for c in scored_repos:
         for name, s in c["checks"].items():
@@ -107,6 +124,8 @@ for eco in ECOSYSTEMS:
         "spearman": {"r": A.spearman(xs, ys), "lo": lo, "hi": hi, "n": len(usable)},
         "scatter": [[x[1], y, index[(x[0]["name"], x[0]["version"])]] for x, y in zip(usable, ys)],
         "weak": [[info[name][0], len(rs)] for name, rs in ranked[:25]],
+        "low_repos": len(low_repos),
+        "lift": sorted(([c, n] for c, n in lift.items()), key=lambda cn: -cn[1])[:8],
         "checks": sorted(([name, fails[name], seen[name]] for name in seen if seen[name] >= 100),
                          key=lambda c: (-c[1] / c[2], c[0])),
     }
