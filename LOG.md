@@ -1015,3 +1015,48 @@ it in less often than npm or crates.io.
   npm is easiest (standard `repository` field), RubyGems hardest.
 - For the write-up, RubyGems numbers come with the caveat that a third of its
   found repos are still unscored, so its low-dependency shares are lower bounds.
+
+## 22. How far to push repository coverage, and why GitHub is almost all of it
+
+The question of maximizing coverage: should I chase other forges and the
+packages with no repo at all?
+
+**What I ran**
+
+- Host distribution of every identified repository.
+- On the packages deps.dev gives no repo for: how many have a recoverable repo
+  URL in their own registry metadata (PyPI JSON, crates.io).
+
+**What I got**
+
+| | distinct repos |
+|---|---|
+| github.com | 27,485 (99.1%) |
+| gitlab.com | 211 (0.8%) |
+| bitbucket.org | 25 (0.09%) |
+
+Recoverable no-repo packages: PyPI 1% (deps.dev already has essentially all of
+them), crates.io 20%, RubyGems 88% (fixed in entry 21).
+
+**What I did and did not do**
+
+- Added a crates.io `repository` fallback (`cargo_repo`), like the Ruby one.
+  Recovers about a fifth of the crates that had no repo.
+- Did not add a PyPI fallback: 1% recovery is not worth 1,000 extra requests,
+  and PyPI repo coverage is already 91%.
+- GitLab (211 repos) can be scored by Scorecard with a GitLab token; a small,
+  optional add. Bitbucket (25 repos) has no Scorecard support at all, so those
+  cannot be scored by the tool whatever I do.
+
+**What I think so far**
+
+- The forge barely matters: 99% of the repositories behind these five
+  ecosystems are on GitHub. "Score GitLab and Bitbucket too" sounds like more
+  coverage but is under 1% of repos, and a third of that (Bitbucket) is not
+  possible.
+- The real coverage gap is not which forge, nor packages with no repo. It is
+  repositories that are found but that api.scorecard.dev has never scored. The
+  only way to close that is to run Scorecard myself, which is limited by GitHub
+  API budget, not by anything about forges.
+- So "maximize coverage" comes down to one thing: run Scorecard on more of the
+  found-but-unscored GitHub repositories, most-depended-on first.
