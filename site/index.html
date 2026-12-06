@@ -9,6 +9,7 @@
     --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666;
     --grid: #e7e7e7; --axis: #c2c2c2; --series: #257de0;
     --low: #f18a59; --mid: #9c9c9c; --good: #0aac23; --line: #e2e2e2;
+    --b-top: #1f9d55; --b-mid: #c98a00; --b-tail: #e2672a; --b-deep: #cf3b2e;
     --chip: #f1f1f1;
   }
   @media (prefers-color-scheme: dark) {
@@ -16,6 +17,7 @@
       --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
       --grid: #303030; --axis: #474747; --series: #338ced;
       --low: #f18a59; --mid: #7a7a7a; --good: #0aac23; --line: #2c2c2c;
+      --b-top: #2ec16a; --b-mid: #e0a828; --b-tail: #f0834a; --b-deep: #e35547;
       --chip: #262626;
     }
   }
@@ -55,6 +57,17 @@
   .legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--ink2); font-size: 13px; margin: 8px 0; }
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
   .legend i.ring { background: transparent; border: 2px solid var(--mid); }
+  .bandbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+  .bandbar label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; user-select: none; }
+  .bandbar label[aria-pressed="false"] { opacity: .45; }
+  .bandbar i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .bandbar input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .grad-row { display: grid; grid-template-columns: 120px 1fr 92px; align-items: center; gap: 10px; margin: 7px 0; }
+  .grad-row .track { height: 16px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+  .grad-row .bar { height: 100%; border-radius: 4px; }
+  .grad-row .lab { font-size: 13px; }
+  .grad-row .val { font-size: 13px; color: var(--ink2); text-align: right; white-space: nowrap; }
   svg { display: block; width: 100%; height: auto; overflow: visible; }
   svg text { fill: var(--ink2); font-size: 12px; }
   svg .title { fill: var(--ink); }
@@ -115,6 +128,7 @@
     <div class="card">
       <h2>Does a good score mean good dependencies?</h2>
       <p class="sub" id="scattercap"></p>
+      <div id="bandbar" class="bandbar"></div>
       <div id="scatter"></div>
       <p class="sub" id="cornercap" style="margin-top:12px"></p>
       <div class="tablewrap" style="max-height:230px"><table><tbody id="corner"></tbody></table></div>
@@ -124,6 +138,12 @@
       <p class="sub" id="weakcap"></p>
       <div id="weak"></div>
     </div>
+  </div>
+
+  <div class="card" id="gradcard" style="display:none">
+    <h2>Does inherited risk get worse further down the popularity list?</h2>
+    <p class="sub" id="gradcap"></p>
+    <div id="grad"></div>
   </div>
 
   <div class="card">
@@ -154,7 +174,15 @@ const PICKS = { pypi: ["flask", "requests", "django", "fastapi", "pandas", "jupy
                 rubygems: ["rails", "rack", "sinatra", "faraday", "nokogiri", "sidekiq"],
                 go: ["github.com/gin-gonic/gin", "github.com/stretchr/testify", "github.com/spf13/cobra",
                      "golang.org/x/sync", "github.com/prometheus/client_golang", "google.golang.org/grpc"] };
-let DATA, eco, E, byName, sortKey = "score", sortDir = 1, current = null;
+let DATA, eco, E, byName, sortKey = "score", sortDir = 1, current = null, bandOn = {};
+// popularity tiers, most-downloaded first; green -> red
+const BANDMETA = { top: ["Most downloaded", "--b-top"], mid: ["Mid-popularity", "--b-mid"],
+                   tail: ["Long tail", "--b-tail"], deep: ["Deep tail", "--b-deep"] };
+const BANDORDER = ["top", "mid", "tail", "deep"];
+const bandsOf = () => BANDORDER.filter(b => E.bands && E.bands[b]);
+const kfmt = n => n >= 1000 ? Math.round(n / 1000) + "k" : String(n);
+const bandRange = b => { const rs = E.roots.filter(r => r[3] === b).map(r => r[1]);
+  return rs.length ? `${kfmt(Math.min(...rs))}–${kfmt(Math.max(...rs))}` : ""; };
 
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const stateColor = s => s == null ? "none" : s < DATA.low ? css("--low") : s >= DATA.well ? css("--good") : css("--mid");
@@ -184,7 +212,8 @@ function setEco(name) {
   eco = name; E = DATA.eco[name];
   byName = new Map(E.roots.map(r => [E.packages[r[0]][0].toLowerCase(), r]));
   [...$("eco").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.eco === name));
-  tiles(); scatter(); weak(); lift(); checks(); method();
+  bandOn = {}; bandsOf().forEach(b => bandOn[b] = true);
+  bandbar(); tiles(); scatter(); grad(); weak(); lift(); checks(); method();
   $("lookupnote").textContent = `${E.resolved.toLocaleString()} of the ${E.sampled.toLocaleString()} most downloaded ${NAMES[name]} packages are in here. Dependencies in the same repository as the package are left out.`;
   $("picks").innerHTML = "Try: " + PICKS[name].filter(n => byName.has(n)).map(n => `<a data-n="${n}">${n}</a>`).join("");
   const first = PICKS[name].find(n => byName.has(n)) || E.packages[E.roots[0][0]][0].toLowerCase();
@@ -297,23 +326,71 @@ function scatter() {
   g += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="${css("--axis")}"/>`;
   g += `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">Project's own score</text>`;
   g += `<text transform="translate(12 ${(H - B + T) / 2}) rotate(-90)" text-anchor="middle">Median score of its dependencies</text>`;
+  // gather the points to plot: one colour per popularity band, only the enabled bands
+  const bands = bandsOf(), multi = bands.length > 1;
+  let pts = [];
+  if (multi) bands.filter(b => bandOn[b]).forEach(b =>
+    E.bands[b].scatter.forEach(p => pts.push({ x: p[0], y: p[1], i: p[2], band: b, col: css(BANDMETA[b][1]) })));
+  else E.scatter.forEach(p => pts.push({ x: p[0], y: p[1], i: p[2], band: null, col: css("--series") }));
   // the corner this study is about: project looks fine, its dependencies do not
-  const good = E.scatter.filter(p => p[0] >= DATA.low), hid = good.filter(p => p[1] < DATA.low);
+  const good = pts.filter(p => p.x >= DATA.low), hid = good.filter(p => p.y < DATA.low);
   g += `<rect x="${x(DATA.low)}" y="${y(DATA.low)}" width="${x(10) - x(DATA.low)}" height="${y(0) - y(DATA.low)}" fill="${css("--low")}" fill-opacity=".14" stroke="${css("--low")}" stroke-dasharray="4 3"/>`;
-  E.scatter.forEach(p => { g += `<circle class="pt" cx="${x(p[0])}" cy="${y(p[1])}" r="3" fill="${css("--series")}" fill-opacity=".45" data-i="${p[2]}" data-x="Median dependency score ${p[1].toFixed(1)}"/>`; });
+  pts.forEach(p => { g += `<circle class="pt" cx="${x(p.x)}" cy="${y(p.y)}" r="3" fill="${p.col}" fill-opacity=".5" data-i="${p.i}" data-x="Median dependency score ${p.y.toFixed(1)}${p.band ? ` · ${BANDMETA[p.band][0].toLowerCase()}` : ""}"/>`; });
   g += `<text class="title" x="${x(10) - 6}" y="${y(0) - 24}" text-anchor="end" font-weight="600">Project ${DATA.low}+, dependencies below ${DATA.low}</text>` +
     `<text class="title" x="${x(10) - 6}" y="${y(0) - 8}" text-anchor="end">${hid.length.toLocaleString()} of ${good.length.toLocaleString()} projects scoring ${DATA.low}+ (${good.length ? pct(hid.length / good.length) : "–"})</text>`;
   $("scatter").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Project score against median dependency score">${g}</svg>`;
   hover($("scatter"), p => { show(p[0]); $("q").scrollIntoView({ behavior: "smooth", block: "center" }); });
   // list the projects in the shaded corner, most downloaded first
   const rankOf = new Map(E.roots.map(r => [r[0], r[1]]));
-  const inCorner = hid.slice().sort((p, q) => rankOf.get(p[2]) - rankOf.get(q[2]));
+  const inCorner = hid.slice().sort((p, q) => (rankOf.get(p.i) || 1e9) - (rankOf.get(q.i) || 1e9));
   $("cornercap").textContent = inCorner.length ? `The ${inCorner.length.toLocaleString()} projects in the shaded corner, most downloaded first:` : "No project is in the shaded corner.";
-  $("corner").innerHTML = inCorner.slice(0, 200).map(p => { const k = E.packages[p[2]];
-    return `<tr class="pt" data-n="${esc(k[0])}"><td>${esc(k[0])}</td><td class="num">own ${p[0].toFixed(1)}</td><td class="num">dependencies ${p[1].toFixed(1)}</td></tr>`; }).join("");
+  $("corner").innerHTML = inCorner.slice(0, 200).map(p => { const k = E.packages[p.i];
+    return `<tr class="pt" data-n="${esc(k[0])}"><td>${esc(k[0])}</td><td class="num">own ${p.x.toFixed(1)}</td><td class="num">dependencies ${p.y.toFixed(1)}</td></tr>`; }).join("");
   $("corner").onclick = ev => { const tr = ev.target.closest("tr"); if (tr) { show(tr.dataset.n); $("q").scrollIntoView({ behavior: "smooth", block: "center" }); } };
   const sp = E.spearman, word = Math.abs(sp.r) < 0.1 ? "no visible link" : sp.r < 0.3 ? "a weak link" : sp.r < 0.5 ? "a moderate link" : "a strong link";
-  $("scattercap").textContent = `Each dot is one ${NAMES[eco]} project with at least ${DATA.min_deps} dependencies (${sp.n.toLocaleString()} shown, one per repository). If good projects picked good dependencies the dots would rise to the right. Here there is ${word}: rank correlation ${sp.r.toFixed(2)}. The shaded corner is the case this study is about: the project itself scores ${DATA.low} or more, but half or more of its dependencies score below ${DATA.low}. Click a dot to open it.`;
+  const bandnote = multi ? ` Colour marks how downloaded the project is, green (most) to red (least); use the buttons above to show or hide a band.` : "";
+  $("scattercap").textContent = `Each dot is one ${NAMES[eco]} project with at least ${DATA.min_deps} dependencies. If good projects picked good dependencies the dots would rise to the right. For the most-downloaded band there is ${word}: rank correlation ${sp.r.toFixed(2)}. The shaded corner is the case this study is about: the project itself scores ${DATA.low} or more, but half or more of its dependencies score below ${DATA.low}.${bandnote} Click a dot to open it.`;
+}
+
+function bandbar() {
+  const bands = bandsOf();
+  if (bands.length < 2) { $("bandbar").innerHTML = ""; return; }
+  $("bandbar").innerHTML = bands.map(b =>
+    `<label aria-pressed="${bandOn[b]}" data-b="${b}"><input type="checkbox" ${bandOn[b] ? "checked" : ""}>` +
+    `<i style="background:${css(BANDMETA[b][1])}"></i>${BANDMETA[b][0]} <span class="note">${bandRange(b)}</span></label>`).join("");
+  $("bandbar").onchange = ev => {
+    const lab = ev.target.closest("label"); if (!lab) return;
+    bandOn[lab.dataset.b] = ev.target.checked; lab.setAttribute("aria-pressed", ev.target.checked);
+    if (!bandsOf().some(b => bandOn[b])) { bandOn[lab.dataset.b] = true; ev.target.checked = true; lab.setAttribute("aria-pressed", true); }
+    scatter();
+  };
+}
+
+function grad() {
+  const bands = bandsOf();
+  if (bands.length < 2) { $("gradcard").style.display = "none"; return; }
+  $("gradcard").style.display = "";
+  const W = 1040;
+  const row = (lab, range, k, n, col) => {
+    const share = n ? k / n : 0;
+    return `<div class="grad-row"><div class="lab">${lab} <span class="note">${range}</span></div>` +
+      `<div class="track"><div class="bar" style="width:${(share * 100).toFixed(1)}%;background:${col}"></div></div>` +
+      `<div class="val">${pct(share)} <span class="note">(${k}/${n})</span></div></div>`;
+  };
+  let h = `<p class="note" style="margin:0 0 6px">Share of analysed projects that depend on at least one package scoring below ${DATA.low}, by how downloaded the project is.</p>`;
+  bands.forEach(b => { const s = E.bands[b].low_any; h += row(BANDMETA[b][0], bandRange(b), s.k, s.n, css(BANDMETA[b][1])); });
+  h += `<p class="note" style="margin:14px 0 6px">Rank correlation between a project's own score and its dependencies' median score (0 = no link).</p>`;
+  bands.forEach(b => { const sp = E.bands[b].spearman;
+    h += `<div class="grad-row"><div class="lab">${BANDMETA[b][0]} <span class="note">${bandRange(b)}</span></div>` +
+      `<div class="track"><div class="bar" style="width:${Math.min(100, Math.abs(sp.r) * 100).toFixed(1)}%;background:${css(BANDMETA[b][1])}"></div></div>` +
+      `<div class="val">${sp.r.toFixed(2)} <span class="note">(n=${sp.n})</span></div></div>`; });
+  $("grad").innerHTML = h;
+  const first = E.bands[bands[0]].low_any, last = E.bands[bands[bands.length - 1]].low_any;
+  const d = (last.n && first.n) ? (last.k / last.n - first.k / first.n) : 0;
+  $("gradcap").textContent = `If less-downloaded projects inherited more risk, the bars would grow from top to bottom. ` +
+    (Math.abs(d) < 0.03 ? `For ${NAMES[eco]} they stay about level: inherited risk is roughly the same whether a project is popular or not.`
+      : d > 0 ? `For ${NAMES[eco]} the long tail does inherit more: ${pct(Math.abs(d))} more projects depend on something weak than in the most-downloaded band.`
+      : `For ${NAMES[eco]} the most-downloaded projects actually inherit more weak dependencies, not fewer.`);
 }
 
 function hbars(el, items, max, label, value, extra, pkgIndex) {

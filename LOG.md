@@ -1060,3 +1060,49 @@ them), crates.io 20%, RubyGems 88% (fixed in entry 21).
   API budget, not by anything about forges.
 - So "maximize coverage" comes down to one thing: run Scorecard on more of the
   found-but-unscored GitHub repositories, most-depended-on first.
+
+## 23. Does inherited risk depend on how popular a package is?
+
+So far every number is about the most-downloaded packages (ranks 1–10,000). The
+obvious worry: the top of the list is the best-kept part of an ecosystem, so of
+course its dependencies look decent. What happens further down, where nobody is
+watching?
+
+**What I ran**
+
+- Drew more popularity bands per ecosystem from the same ranked lists: a *mid*
+  band (ranks 10,001–20,000) and a *deep* band (40,001–50,000), plus the
+  crates.io *long tail* already started (30,001–40,000). PyPI and npm publish no
+  ranking past ~15,000, so they only get a partial mid band. (`sample_bands.py`,
+  ranges recorded in `data/bands-manifest.json`.)
+- Resolved each band on the cluster the same way as the head, one resolver job
+  per band (`cluster/launch_bands.sh`), then enriched it with repos, Scorecard
+  results and OSV, tagging every project with its global rank and its band
+  (`enrich_band.py`).
+- Rebuilt the site to show all the bands of one ecosystem together, coloured
+  green (most downloaded) to red (deep tail), with check boxes to show or hide a
+  band, and a new card comparing the headline number across bands
+  (`site/merge_bands.py`).
+
+**What I got** (PyPI, first bands in)
+
+| band | ranks | depends on something weak | score↔deps rank corr |
+|---|---|---|---|
+| most downloaded | 1–10k | 77.5% (1317/1699) | 0.06 |
+| mid | 10–15k | 79.9% (628/786) | −0.10 |
+
+So the mid band is, if anything, slightly worse, and the already-absent
+correlation stays absent. The early read is that inherited risk is not a
+top-of-the-list artefact: less-popular projects lean on the same weak shared
+packages, and their own score still says nothing about what they pull in.
+
+**What went wrong**
+
+- I launched too many resolver jobs on one node at once and the kernel evicted
+  the crates.io tail job at ~7,000 of 10,000 (exit 137, out of memory). The
+  resolver is resumable, so restarting it kept the 7,002 it already had and only
+  re-did the rest. Lesson: stagger the memory-hungry jobs (Bundler especially),
+  do not pile them all onto node4 together.
+
+**Still running**: mid and deep bands for crates.io, Go and RubyGems. Numbers for
+every ecosystem's full popularity gradient to follow once they land.

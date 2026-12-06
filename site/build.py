@@ -47,7 +47,8 @@ for eco in ECOSYSTEMS:
     for r, s, ext in rows:
         root_pkg = A.pkg[(eco, r["name"], r["version"])]
         roots.append([pid(r["name"], r["version"], root_pkg), r["rank"],
-                      [pid(d["name"], d["version"], p) for d, p, _ in ext]])
+                      [pid(d["name"], d["version"], p) for d, p, _ in ext],
+                      r.get("band", "top")])
 
     # the analysed set, exactly as analyze.py picks it
     scored = [x for x in rows if x[1] is not None]

@@ -1,0 +1,48 @@
+{
+ "pypi": {
+  "mid": {
+   "from_rank": 10001,
+   "count": 5000
+  }
+ },
+ "npm": {
+  "mid": {
+   "from_rank": 10001,
+   "count": 5916
+  }
+ },
+ "cargo": {
+  "mid": {
+   "from_rank": 10001,
+   "count": 10000
+  },
+  "deep": {
+   "from_rank": 40001,
+   "count": 10000
+  },
+  "tail": {
+   "from_rank": 30001,
+   "count": 10000
+  }
+ },
+ "rubygems": {
+  "mid": {
+   "from_rank": 10001,
+   "count": 10000
+  },
+  "deep": {
+   "from_rank": 40001,
+   "count": 10000
+  }
+ },
+ "go": {
+  "mid": {
+   "from_rank": 10001,
+   "count": 10000
+  },
+  "deep": {
+   "from_rank": 40001,
+   "count": 10000
+  }
+ }
+}
