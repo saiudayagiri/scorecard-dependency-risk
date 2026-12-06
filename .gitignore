@@ -4,3 +4,4 @@ __pycache__/
 cluster/in/
 site/data.json
 cluster/in-more/
+cluster/in-tail/
